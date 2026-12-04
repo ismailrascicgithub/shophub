@@ -337,6 +337,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
 
+      KEYCLOAK_DEMO_CUSTOMER_PASSWORD: ${KEYCLOAK_DEMO_CUSTOMER_PASSWORD:?Required}
+      KEYCLOAK_DEMO_ADMIN_PASSWORD: ${KEYCLOAK_DEMO_ADMIN_PASSWORD:?Required}
+
     volumes:
        - ./infrastructure/keycloak/realm-export.json:/opt/keycloak/data/import/shophub-realm.json:ro
 
