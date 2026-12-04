@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace ShopHub.Persistence.Extensions;
 
@@ -34,6 +35,13 @@ public static class PersistenceExtensions
                     sqlOptions.CommandTimeout(30);
                 });
         });
+
+        builder.Services
+            .AddHealthChecks()
+            .AddDbContextCheck<TContext>(
+                name: "database",
+                failureStatus: HealthStatus.Unhealthy,
+                tags: ["ready"]);
 
         return builder;
     }

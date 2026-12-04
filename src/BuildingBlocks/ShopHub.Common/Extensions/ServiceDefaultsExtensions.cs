@@ -10,7 +10,7 @@ public static class ServiceDefaultsExtensions
     public static WebApplicationBuilder AddServiceDefaults(
         this WebApplicationBuilder builder)
     {
-        builder.Services.AddHealthChecks();
+        builder.AddDefaultHealthChecks();
 
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -37,7 +37,7 @@ public static class ServiceDefaultsExtensions
 
         app.UseStatusCodePages();
 
-        app.MapHealthChecks("/health");
+        app.MapDefaultHealthChecks();
 
         return app;
     }
