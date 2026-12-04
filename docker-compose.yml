@@ -1,15 +1,40 @@
-
 name: shophub
 
+x-backend-defaults: &backend-defaults
+  restart: unless-stopped
+
+  networks:
+    - shophub-network
+
+x-service-defaults: &service-defaults
+  <<: *backend-defaults
+
+  depends_on:
+    sqlserver:
+      condition: service_healthy
+
+    sqlserver-init:
+      condition: service_completed_successfully
+
+x-service-environment: &service-environment
+  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_HTTP_PORTS: "8080"
+
 services:
+
+  # ========================================
+  # Infrastructure
+  # ========================================
+
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
+
     restart: unless-stopped
 
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:?SQL password is required}
+      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:?Required}
 
     ports:
       - "127.0.0.1:${SQL_SERVER_PORT:-1433}:1433"
@@ -32,43 +57,15 @@ services:
           -Q "SELECT 1"
           -b
           -o /dev/null
+
       interval: 15s
       timeout: 10s
       retries: 10
       start_period: 40s
 
-  rabbitmq:
-    image: rabbitmq:4-management
-    hostname: shophub-rabbitmq
-    restart: unless-stopped
-
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?RabbitMQ username is required}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RabbitMQ password is required}
-
-    ports:
-      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
-      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
-
-    volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
-
-    networks:
-      - shophub-network
-
-    healthcheck:
-      test:
-        - CMD
-        - rabbitmq-diagnostics
-        - -q
-        - ping
-      interval: 15s
-      timeout: 10s
-      retries: 5
-      start_period: 20s
-
   sqlserver-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
+
     restart: "no"
 
     depends_on:
@@ -93,6 +90,206 @@ services:
 
     networks:
       - shophub-network
+
+  rabbitmq:
+    image: rabbitmq:4-management
+
+    hostname: shophub-rabbitmq
+
+    restart: unless-stopped
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?Required}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Required}
+
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+    networks:
+      - shophub-network
+
+    healthcheck:
+      test:
+        - CMD
+        - rabbitmq-diagnostics
+        - -q
+        - ping
+
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # ========================================
+  # Microservices
+  # ========================================
+
+  identity:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Identity/ShopHub.Identity/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=IdentityDb;
+        User Id=identity_user;
+        Password=${IDENTITY_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5101:8080"
+
+  catalog:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Catalog/ShopHub.Catalog/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=CatalogDb;
+        User Id=catalog_user;
+        Password=${CATALOG_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5102:8080"
+
+  basket:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Basket/ShopHub.Basket/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=BasketDb;
+        User Id=basket_user;
+        Password=${BASKET_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5103:8080"
+
+  inventory:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Inventory/ShopHub.Inventory/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=InventoryDb;
+        User Id=inventory_user;
+        Password=${INVENTORY_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5104:8080"
+
+  order:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Order/ShopHub.Order/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=OrderDb;
+        User Id=order_user;
+        Password=${ORDER_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5105:8080"
+
+  payment:
+    <<: *service-defaults
+
+    build:
+      context: .
+      dockerfile: src/Services/Payment/ShopHub.Payment/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ConnectionStrings__Database: >-
+        Server=sqlserver,1433;
+        Database=PaymentDb;
+        User Id=payment_user;
+        Password=${PAYMENT_DB_PASSWORD:?Required};
+        Encrypt=True;
+        TrustServerCertificate=True;
+
+    ports:
+      - "127.0.0.1:5106:8080"
+
+  # ========================================
+  # API Gateway
+  # ========================================
+
+  gateway:
+    <<: *backend-defaults
+
+    build:
+      context: .
+      dockerfile: src/Gateway/ShopHub.Gateway/Dockerfile
+
+    environment:
+      <<: *service-environment
+
+      ReverseProxy__Clusters__identity-cluster__Destinations__primary__Address: http://identity:8080/
+
+      ReverseProxy__Clusters__catalog-cluster__Destinations__primary__Address: http://catalog:8080/
+
+      ReverseProxy__Clusters__basket-cluster__Destinations__primary__Address: http://basket:8080/
+
+      ReverseProxy__Clusters__inventory-cluster__Destinations__primary__Address: http://inventory:8080/
+
+      ReverseProxy__Clusters__order-cluster__Destinations__primary__Address: http://order:8080/
+
+      ReverseProxy__Clusters__payment-cluster__Destinations__primary__Address: http://payment:8080/
+
+    depends_on:
+      - identity
+      - catalog
+      - basket
+      - inventory
+      - order
+      - payment
+
+    ports:
+      - "127.0.0.1:5000:8080"
 
 networks:
   shophub-network:
