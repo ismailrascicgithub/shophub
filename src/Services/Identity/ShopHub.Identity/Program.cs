@@ -15,6 +15,11 @@ builder.AddShopHubAuthorization();
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment())
+{
+    await app.ApplyDatabaseMigrationsAsync<IdentityDbContext>();
+}
+
 app.MapServiceDefaults();
 
 app.UseAuthentication();
