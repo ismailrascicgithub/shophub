@@ -11,6 +11,8 @@ builder.AddSqlServerPersistence<InventoryDbContext>();
 
 builder.AddShopHubAuthentication();
 
+builder.AddShopHubAuthorization();
+
 var app = builder.Build();
 
 app.MapServiceDefaults();
@@ -29,3 +31,4 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+
