@@ -1,4 +1,5 @@
 ﻿using ShopHub.Basket.Infrastructure.Persistence;
+using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 
@@ -8,9 +9,17 @@ builder.AddServiceDefaults();
 
 builder.AddSqlServerPersistence<BasketDbContext>();
 
+builder.AddShopHubAuthentication();
+
+builder.AddShopHubAuthorization();
+
 var app = builder.Build();
 
 app.MapServiceDefaults();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapGet("/", () => Results.Ok(new
 {
@@ -22,3 +31,4 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+
