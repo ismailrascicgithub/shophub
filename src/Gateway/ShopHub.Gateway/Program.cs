@@ -17,7 +17,10 @@ app.MapGet("/", () => Results.Ok(new
 {
     service = "ShopHub.Gateway",
     status = "Running"
-}));
+}))
+.WithName("GetGatewayStatus")
+.WithTags("System")
+.WithSummary("Get the API gateway status");
 
 app.MapReverseProxy();
 

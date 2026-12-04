@@ -16,6 +16,9 @@ app.MapGet("/", () => Results.Ok(new
 {
     service = "ShopHub.Order",
     status = "Running"
-}));
+}))
+.WithName("GetServiceStatus")
+.WithTags("System")
+.WithSummary("Get the current service status");
 
 app.Run();

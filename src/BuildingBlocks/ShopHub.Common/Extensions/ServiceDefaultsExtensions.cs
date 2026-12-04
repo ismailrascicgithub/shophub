@@ -12,6 +12,8 @@ public static class ServiceDefaultsExtensions
     {
         builder.AddDefaultHealthChecks();
 
+        builder.AddServiceOpenApi();
+
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
         builder.Services.AddProblemDetails(options =>
@@ -38,6 +40,8 @@ public static class ServiceDefaultsExtensions
         app.UseStatusCodePages();
 
         app.MapDefaultHealthChecks();
+
+        app.MapServiceOpenApi();
 
         return app;
     }
