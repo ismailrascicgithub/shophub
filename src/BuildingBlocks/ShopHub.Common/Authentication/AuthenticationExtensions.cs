@@ -78,6 +78,24 @@ public static class AuthenticationExtensions
                         RoleClaimType =
                             KeycloakClaims.Role
                     };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = context =>
+                    {
+                        var subject = context.Principal?
+                            .FindFirst(KeycloakClaims.Subject)?
+                            .Value;
+
+                        if (string.IsNullOrWhiteSpace(subject) ||
+                            subject.Length > 255)
+                        {
+                            context.Fail(
+                                "The access token has an invalid subject.");
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
 

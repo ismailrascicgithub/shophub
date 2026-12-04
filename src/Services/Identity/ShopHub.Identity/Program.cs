@@ -1,6 +1,7 @@
-﻿using ShopHub.Identity.Infrastructure.Persistence;
-using ShopHub.Common.Authentication;
+﻿using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
+using ShopHub.Identity.Features.Profile;
+using ShopHub.Identity.Infrastructure.Persistence;
 using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +13,8 @@ builder.AddSqlServerPersistence<IdentityDbContext>();
 builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
+
+builder.Services.AddProfileFeature();
 
 var app = builder.Build();
 
@@ -33,7 +36,9 @@ app.MapGet("/", () => Results.Ok(new
 }))
 .WithName("GetServiceStatus")
 .WithTags("System")
-.WithSummary("Get the current service status");
+.WithSummary("Get the current service status")
+.AllowAnonymous();
+
+app.MapProfileEndpoints();
 
 app.Run();
-
