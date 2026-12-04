@@ -1,15 +1,24 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using ShopHub.Catalog.Infrastructure.Persistence;
+using ShopHub.Common.Extensions;
+using ShopHub.Persistence.Extensions;
 
-builder.Services.AddHealthChecks();
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+
+builder.AddSqlServerPersistence<CatalogDbContext>();
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
+app.MapServiceDefaults();
 
 app.MapGet("/", () => Results.Ok(new
 {
     service = "ShopHub.Catalog",
     status = "Running"
-}));
+}))
+.WithName("GetServiceStatus")
+.WithTags("System")
+.WithSummary("Get the current service status");
 
 app.Run();

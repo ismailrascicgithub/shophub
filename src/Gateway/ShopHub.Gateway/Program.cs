@@ -1,6 +1,8 @@
+using ShopHub.Common.Extensions;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHealthChecks();
+builder.AddServiceDefaults();
 
 builder.Services
     .AddReverseProxy()
@@ -9,13 +11,16 @@ builder.Services
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
+app.MapServiceDefaults();
 
 app.MapGet("/", () => Results.Ok(new
 {
     service = "ShopHub.Gateway",
     status = "Running"
-}));
+}))
+.WithName("GetGatewayStatus")
+.WithTags("System")
+.WithSummary("Get the API gateway status");
 
 app.MapReverseProxy();
 
