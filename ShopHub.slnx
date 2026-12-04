@@ -1,2 +1,22 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Basket/">
+    <Project Path="src/Services/Basket/ShopHub.Basket/ShopHub.Basket.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Catalog/">
+    <Project Path="src/Services/Catalog/ShopHub.Catalog/ShopHub.Catalog.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Identity/">
+    <Project Path="src/Services/Identity/ShopHub.Identity/ShopHub.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Inventory/">
+    <Project Path="src/Services/Inventory/ShopHub.Inventory/ShopHub.Inventory.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Order/">
+    <Project Path="src/Services/Order/ShopHub.Order/ShopHub.Order.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Payment/">
+    <Project Path="src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj" />
+  </Folder>
 </Solution>
