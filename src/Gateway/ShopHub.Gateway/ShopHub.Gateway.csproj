@@ -4,4 +4,8 @@
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\ShopHub.Common\ShopHub.Common.csproj" />
+  </ItemGroup>
+
 </Project>

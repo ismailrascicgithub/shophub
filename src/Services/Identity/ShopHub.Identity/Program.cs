@@ -1,10 +1,12 @@
-﻿var builder = WebApplication.CreateBuilder(args);
+﻿using ShopHub.Common.Extensions;
 
-builder.Services.AddHealthChecks();
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
+app.MapServiceDefaults();
 
 app.MapGet("/", () => Results.Ok(new
 {
