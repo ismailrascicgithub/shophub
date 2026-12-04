@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using ShopHub.Common.Errors;
@@ -13,7 +14,18 @@ public static class ServiceDefaultsExtensions
 
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        builder.Services.AddProblemDetails();
+        builder.Services.AddProblemDetails(options =>
+        {
+            options.CustomizeProblemDetails = context =>
+            {
+                context.ProblemDetails.Instance ??=
+                    context.HttpContext.Request.Path;
+
+                context.ProblemDetails.Extensions["traceId"] =
+                    Activity.Current?.TraceId.ToString()
+                    ?? context.HttpContext.TraceIdentifier;
+            };
+        });
 
         return builder;
     }
@@ -22,6 +34,8 @@ public static class ServiceDefaultsExtensions
         this WebApplication app)
     {
         app.UseExceptionHandler();
+
+        app.UseStatusCodePages();
 
         app.MapHealthChecks("/health");
 
