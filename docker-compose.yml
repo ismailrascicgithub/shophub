@@ -320,6 +320,7 @@ services:
 
     command:
       - start-dev
+      - --import-realm
 
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
@@ -335,6 +336,9 @@ services:
 
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
+
+    volumes:
+       - ./infrastructure/keycloak/realm-export.json:/opt/keycloak/data/import/shophub-realm.json:ro
 
     depends_on:
       keycloak-db:
