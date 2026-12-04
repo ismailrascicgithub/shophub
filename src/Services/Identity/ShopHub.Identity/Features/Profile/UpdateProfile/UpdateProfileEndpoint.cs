@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using ShopHub.Identity.Features.Profile.Shared;
 using ShopHub.Identity.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using ShopHub.Common.Exceptions;
 
 namespace ShopHub.Identity.Features.Profile.UpdateProfile;
 
@@ -42,8 +44,16 @@ public static class UpdateProfileEndpoint
         profile.UpdatePhoneNumber(
             request.PhoneNumber);
 
-        await dbContext.SaveChangesAsync(
-            cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(
+                cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                "The user profile was modified concurrently. Retry the request.");
+        }
 
         var logger =
             loggerFactory.CreateLogger(

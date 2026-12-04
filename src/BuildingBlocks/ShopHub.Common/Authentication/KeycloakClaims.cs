@@ -15,4 +15,6 @@ public static class KeycloakClaims
     public const string RealmAccess = "realm_access";
 
     public const string Role = "role";
+
+    public const string IssuedAt = "iat";
 }

@@ -43,4 +43,26 @@ public static class CurrentUserExtensions
             KeycloakClaims.Email)
             ?? string.Empty;
     }
+
+    public static long GetIssuedAt(
+    this ClaimsPrincipal principal)
+    {
+        var value =
+            principal.FindFirstValue(
+                KeycloakClaims.IssuedAt);
+
+        if (!long.TryParse(
+                value,
+                System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var issuedAt) ||
+            issuedAt <= 0)
+        {
+            throw new InvalidOperationException(
+                "Access token issued-at claim is invalid.");
+        }
+
+        return issuedAt;
+    }
+
 }

@@ -78,12 +78,19 @@ public static class AuthenticationExtensions
                         RoleClaimType =
                             KeycloakClaims.Role
                     };
+
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = context =>
                     {
-                        var subject = context.Principal?
+                        var principal = context.Principal;
+
+                        var subject = principal?
                             .FindFirst(KeycloakClaims.Subject)?
+                            .Value;
+
+                        var issuedAt = principal?
+                            .FindFirst(KeycloakClaims.IssuedAt)?
                             .Value;
 
                         if (string.IsNullOrWhiteSpace(subject) ||
@@ -91,6 +98,14 @@ public static class AuthenticationExtensions
                         {
                             context.Fail(
                                 "The access token has an invalid subject.");
+                        }
+                        else if (!long.TryParse(
+                                     issuedAt,
+                                     out var issuedAtValue) ||
+                                 issuedAtValue <= 0)
+                        {
+                            context.Fail(
+                                "The access token has an invalid issued-at claim.");
                         }
 
                         return Task.CompletedTask;

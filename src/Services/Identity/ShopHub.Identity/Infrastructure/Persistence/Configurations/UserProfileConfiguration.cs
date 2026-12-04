@@ -44,5 +44,10 @@ public sealed class UserProfileConfiguration
 
         builder.Property(profile => profile.UpdatedAt)
             .IsRequired();
+
+        builder.Property(
+        profile => profile.LastIdentityTokenIssuedAt)
+        .IsRequired()
+        .IsConcurrencyToken();
     }
 }

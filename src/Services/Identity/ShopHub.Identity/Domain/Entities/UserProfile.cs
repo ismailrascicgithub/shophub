@@ -22,6 +22,8 @@ public sealed class UserProfile
 
     public string? PhoneNumber { get; private set; }
 
+    public long LastIdentityTokenIssuedAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -30,7 +32,8 @@ public sealed class UserProfile
         string keycloakUserId,
         string firstName,
         string lastName,
-        string email)
+        string email,
+        long tokenIssuedAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(
             keycloakUserId);
@@ -49,10 +52,50 @@ public sealed class UserProfile
 
             Email = email.Trim(),
 
+            LastIdentityTokenIssuedAt = tokenIssuedAt,
+
             CreatedAt = now,
 
             UpdatedAt = now
         };
+    }
+
+    public bool SynchronizeIdentity(
+        string firstName,
+        string lastName,
+        string email,
+        long tokenIssuedAt)
+    {
+        if (tokenIssuedAt <= LastIdentityTokenIssuedAt)
+        {
+            return false;
+        }
+
+        firstName = firstName.Trim();
+
+        lastName = lastName.Trim();
+
+        email = email.Trim();
+
+        var identityChanged =
+            FirstName != firstName ||
+            LastName != lastName ||
+            Email != email;
+
+        FirstName = firstName;
+
+        LastName = lastName;
+
+        Email = email;
+
+        LastIdentityTokenIssuedAt = tokenIssuedAt;
+
+        if (identityChanged)
+        {
+            UpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        return true;
     }
 
     public void UpdatePhoneNumber(string? phoneNumber)
