@@ -1,8 +1,12 @@
-﻿using ShopHub.Common.Extensions;
+﻿using ShopHub.Basket.Infrastructure.Persistence;
+using ShopHub.Common.Extensions;
+using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.AddSqlServerPersistence<BasketDbContext>();
 
 var app = builder.Build();
 

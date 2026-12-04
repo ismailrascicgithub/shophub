@@ -1,8 +1,12 @@
-﻿using ShopHub.Common.Extensions;
+﻿using ShopHub.Catalog.Infrastructure.Persistence;
+using ShopHub.Common.Extensions;
+using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.AddSqlServerPersistence<CatalogDbContext>();
 
 var app = builder.Build();
 

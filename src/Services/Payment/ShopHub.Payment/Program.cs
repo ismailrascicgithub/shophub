@@ -1,8 +1,12 @@
-﻿using ShopHub.Common.Extensions;
+﻿using ShopHub.Payment.Infrastructure.Persistence;
+using ShopHub.Common.Extensions;
+using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.AddSqlServerPersistence<PaymentDbContext>();
 
 var app = builder.Build();
 
