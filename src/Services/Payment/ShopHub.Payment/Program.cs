@@ -1,4 +1,5 @@
 ﻿using ShopHub.Payment.Infrastructure.Persistence;
+using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 
@@ -8,9 +9,15 @@ builder.AddServiceDefaults();
 
 builder.AddSqlServerPersistence<PaymentDbContext>();
 
+builder.AddShopHubAuthentication();
+
 var app = builder.Build();
 
 app.MapServiceDefaults();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapGet("/", () => Results.Ok(new
 {
