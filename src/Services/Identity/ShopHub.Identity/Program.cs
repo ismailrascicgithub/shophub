@@ -25,6 +25,8 @@ var app = builder.Build();
 
 app.UseShopHubCorrelation();
 
+app.UseShopHubRequestLogging();
+
 if (app.Environment.IsDevelopment())
 {
     await app.ApplyDatabaseMigrationsAsync<IdentityDbContext>();
@@ -49,4 +51,5 @@ app.MapGet("/", () => Results.Ok(new
 app.MapProfileEndpoints();
 
 app.Run();
+
 

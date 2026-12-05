@@ -22,6 +22,8 @@ var app = builder.Build();
 
 app.UseShopHubCorrelation();
 
+app.UseShopHubRequestLogging();
+
 app.MapServiceDefaults();
 
 app.UseAuthentication();
@@ -38,4 +40,5 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+
 
