@@ -4,6 +4,7 @@ using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Payment.Infrastructure.Payments;
+using ShopHub.Payment.Features.Payments.ProcessPayment;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +34,8 @@ builder.Services
 builder.Services.AddSingleton<
     IPaymentProvider,
     SimulatedPaymentProvider>();
+
+builder.Services.AddScoped<PaymentProcessor>();
 
 var app = builder.Build();
 
