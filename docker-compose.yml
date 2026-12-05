@@ -364,6 +364,53 @@ services:
     networks:
       - shophub-network
 
+  # ========================================
+  # Observability
+  # ========================================
+
+  loki:
+    image: grafana/loki:3.5.0
+    restart: unless-stopped
+
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+
+    volumes:
+      - ./infrastructure/observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+
+    expose:
+      - "3100"
+
+    networks:
+      - shophub-network
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    restart: unless-stopped
+
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Grafana password is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+    depends_on:
+      - loki
+
+    networks:
+      - shophub-network
+
 # ========================================
 # Networks
 # ========================================
@@ -380,3 +427,5 @@ volumes:
   sqlserver-data:
   rabbitmq-data:
   keycloak-db-data:
+  loki-data:
+  grafana-data:
