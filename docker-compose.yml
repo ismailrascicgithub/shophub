@@ -30,6 +30,8 @@ x-service-environment: &service-environment
 
   Authentication__RequireHttpsMetadata: "false"
 
+  Observability__TracingEnabled: "false"
+
 x-application-logging: &application-logging
   driver: json-file
 

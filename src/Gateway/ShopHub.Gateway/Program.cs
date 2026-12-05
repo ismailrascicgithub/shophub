@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddShopHubLogging();
 
+builder.AddShopHubTracing();
+
 builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();

@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddShopHubLogging();
 
+builder.AddShopHubTracing();
+
 builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
@@ -40,5 +42,6 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+
 
 
