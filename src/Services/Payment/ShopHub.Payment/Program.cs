@@ -5,6 +5,7 @@ using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Payment.Infrastructure.Payments;
 using ShopHub.Payment.Features.Payments.ProcessPayment;
+using ShopHub.Payment.Features.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +64,7 @@ app.MapGet("/", () => Results.Ok(new
 .WithTags("System")
 .WithSummary("Get the current service status");
 
+app.MapPaymentEndpoints();
 app.Run();
 
 
