@@ -109,6 +109,7 @@
                 "post.logout.redirect.uris": "http://localhost:3000/*"
             },
             "defaultClientScopes": [
+                "basic",
                 "profile",
                 "email",
                 "roles"
@@ -149,6 +150,7 @@
             "directAccessGrantsEnabled": true,
             "serviceAccountsEnabled": false,
             "defaultClientScopes": [
+                "basic",
                 "profile",
                 "email",
                 "roles"
