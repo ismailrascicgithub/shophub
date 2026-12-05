@@ -24,3 +24,9 @@ public sealed record BasketResponse(
             null);
     }
 }
+public sealed record AddBasketItemRequest(
+    Guid ProductId,
+    int Quantity);
+
+public sealed record UpdateBasketItemRequest(
+    int Quantity);

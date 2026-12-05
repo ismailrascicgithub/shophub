@@ -21,6 +21,8 @@ builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
 
+builder.Services.AddScoped<BasketService>();
+
 var app = builder.Build();
 
 app.UseShopHubCorrelation();
