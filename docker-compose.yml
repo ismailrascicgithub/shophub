@@ -240,6 +240,8 @@ services:
         Password=${INVENTORY_DB_PASSWORD:?Required};
         Encrypt=True;
         TrustServerCertificate=True;
+        
+      Database__ApplyMigrations: "true"
 
     expose:
       - "8080"

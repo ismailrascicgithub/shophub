@@ -41,6 +41,8 @@ app.MapGet("/", () => Results.Ok(new
 .WithTags("System")
 .WithSummary("Get the current service status");
 
+await app.InitializeInventoryDatabaseAsync();
+
 app.Run();
 
 
