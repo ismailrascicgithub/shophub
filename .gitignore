@@ -518,3 +518,15 @@ logs/
 *.mdf
 *.ldf
 *.bak
+
+
+**/.vs
+**/.idea
+**/.vscode
+
+**/TestResults
+**/*.user
+**/*.suo
+
+**/.env
+**/.env.*
