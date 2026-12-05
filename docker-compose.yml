@@ -213,6 +213,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
+      Database__ApplyMigrations: "true"
+
     expose:
       - "8080"
 
