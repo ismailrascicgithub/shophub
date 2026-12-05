@@ -186,6 +186,10 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
+      Database__ApplyMigrations: "true"
+      Database__SeedDemoData: "true"
+
+
     expose:
       - "8080"
 
