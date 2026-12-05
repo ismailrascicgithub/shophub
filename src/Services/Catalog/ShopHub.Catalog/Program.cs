@@ -3,6 +3,7 @@ using ShopHub.Catalog.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Catalog.Features.Categories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,8 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("GetServiceStatus")
 .WithTags("System")
 .WithSummary("Get the current service status");
+
+app.MapCategoryEndpoints();
 
 app.Run();
 
