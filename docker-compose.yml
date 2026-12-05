@@ -432,6 +432,7 @@ services:
 
     depends_on:
       - loki
+      - tempo
 
     networks:
       - shophub-network
