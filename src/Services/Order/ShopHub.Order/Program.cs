@@ -3,6 +3,8 @@ using ShopHub.Order.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Order.Infrastructure.Clients;
+using ShopHub.Order.Features.Orders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +22,17 @@ builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
 
+builder.Services.AddOrderHttpClients(
+    builder.Configuration);
+
+builder.Services.AddOrderFeatures();
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    await app.ApplyDatabaseMigrationsAsync<OrderDbContext>();
+}
 
 app.UseShopHubCorrelation();
 
@@ -40,6 +52,8 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("GetServiceStatus")
 .WithTags("System")
 .WithSummary("Get the current service status");
+
+app.MapOrderEndpoints();
 
 app.Run();
 
