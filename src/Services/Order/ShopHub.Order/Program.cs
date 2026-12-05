@@ -3,6 +3,7 @@ using ShopHub.Order.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Order.Infrastructure.Clients;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,9 @@ builder.AddSqlServerPersistence<OrderDbContext>();
 builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
+
+builder.Services.AddOrderHttpClients(
+    builder.Configuration);
 
 var app = builder.Build();
 

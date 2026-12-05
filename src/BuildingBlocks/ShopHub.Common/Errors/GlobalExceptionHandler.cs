@@ -34,6 +34,9 @@ public sealed class GlobalExceptionHandler(
             BusinessRuleException =>
                 StatusCodes.Status422UnprocessableEntity,
 
+            DependencyUnavailableException =>
+                StatusCodes.Status503ServiceUnavailable,
+
             _ => StatusCodes.Status500InternalServerError
         };
 
