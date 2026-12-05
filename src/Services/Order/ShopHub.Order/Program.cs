@@ -7,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+builder.AddShopHubCorrelation();
+
 builder.AddSqlServerPersistence<OrderDbContext>();
 
 builder.AddShopHubAuthentication();
@@ -14,6 +16,8 @@ builder.AddShopHubAuthentication();
 builder.AddShopHubAuthorization();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
 
 app.MapServiceDefaults();
 
@@ -31,4 +35,5 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+
 

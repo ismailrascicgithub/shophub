@@ -7,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+builder.AddShopHubCorrelation();
+
 builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
@@ -16,6 +18,8 @@ builder.AddGatewayCors();
 builder.AddShopHubReverseProxy();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
 
 app.UseRouting();
 

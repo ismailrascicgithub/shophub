@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+builder.AddShopHubCorrelation();
+
 builder.AddSqlServerPersistence<IdentityDbContext>();
 
 builder.AddShopHubAuthentication();
@@ -17,6 +19,8 @@ builder.AddShopHubAuthorization();
 builder.Services.AddProfileFeature();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
 
 if (app.Environment.IsDevelopment())
 {
@@ -40,5 +44,27 @@ app.MapGet("/", () => Results.Ok(new
 .AllowAnonymous();
 
 app.MapProfileEndpoints();
+
+app.MapGet(
+    "/test/correlation",
+    (
+        HttpContext context,
+        ShopHub.Common.Correlation.CorrelationContext
+            correlationContext
+    ) =>
+    {
+        return Results.Ok(new
+        {
+            service = "ShopHub.Identity",
+
+            correlationId =
+                correlationContext.CorrelationId,
+
+            requestHeader = context.Request.Headers[
+                "X-Correlation-Id"].ToString()
+        });
+    })
+    .RequireAuthorization(
+        ShopHubPolicies.Customer);
 
 app.Run();
