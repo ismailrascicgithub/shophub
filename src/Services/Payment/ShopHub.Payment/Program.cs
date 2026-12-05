@@ -1,4 +1,4 @@
-﻿using ShopHub.Payment.Infrastructure.Persistence;
+using ShopHub.Payment.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
@@ -35,5 +35,3 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
-
-
