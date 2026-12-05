@@ -1,9 +1,12 @@
+﻿using ShopHub.Observability.Extensions;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Gateway.Configuration;
 using ShopHub.Gateway.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddShopHubLogging();
 
 builder.AddServiceDefaults();
 

@@ -12,11 +12,15 @@ COPY src/BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj \
 COPY src/Gateway/ShopHub.Gateway/ShopHub.Gateway.csproj \
      src/Gateway/ShopHub.Gateway/
 
+COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
 RUN dotnet restore \
     src/Gateway/ShopHub.Gateway/ShopHub.Gateway.csproj
 
 COPY src/BuildingBlocks/ShopHub.Common/ \
      src/BuildingBlocks/ShopHub.Common/
+
+COPY src/BuildingBlocks/ShopHub.Observability/ \
+    src/BuildingBlocks/ShopHub.Observability/
 
 COPY src/Gateway/ShopHub.Gateway/ \
      src/Gateway/ShopHub.Gateway/

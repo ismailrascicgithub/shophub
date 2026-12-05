@@ -1,9 +1,12 @@
+﻿using ShopHub.Observability.Extensions;
 using ShopHub.Catalog.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddShopHubLogging();
 
 builder.AddServiceDefaults();
 
@@ -35,3 +38,4 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
+

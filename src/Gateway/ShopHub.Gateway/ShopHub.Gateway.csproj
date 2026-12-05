@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\ShopHub.Common\ShopHub.Common.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\ShopHub.Observability\ShopHub.Observability.csproj" />
   </ItemGroup>
 
 </Project>

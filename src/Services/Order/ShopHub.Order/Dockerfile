@@ -1,4 +1,4 @@
-﻿FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
 
@@ -12,6 +12,7 @@ COPY src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj src/Build
 
 COPY src/Services/Order/ShopHub.Order/ShopHub.Order.csproj src/Services/Order/ShopHub.Order/
 
+COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
 RUN dotnet restore src/Services/Order/ShopHub.Order/ShopHub.Order.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/
