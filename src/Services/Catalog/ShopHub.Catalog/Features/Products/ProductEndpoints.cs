@@ -48,30 +48,46 @@ public static class ProductEndpoints
     }
 
     private static async Task<IResult> GetProducts(
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
+    [AsParameters] ProductQuery request,
+    CatalogDbContext dbContext,
+    CancellationToken cancellationToken)
     {
-        var products = await dbContext.Products
-            .AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.Name)
-            .Select(ProductMapping.Projection)
-            .ToListAsync(cancellationToken);
+        var errors = ProductQueryValidator.Validate(request);
 
-        return Results.Ok(products);
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        var response = await ProductQueryService.ExecuteAsync(
+            request,
+            true,
+            dbContext,
+            cancellationToken);
+
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> GetAdminProducts(
+        [AsParameters] ProductQuery request,
+        bool? isActive,
         CatalogDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        var products = await dbContext.Products
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(ProductMapping.Projection)
-            .ToListAsync(cancellationToken);
+        var errors = ProductQueryValidator.Validate(request);
 
-        return Results.Ok(products);
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        var response = await ProductQueryService.ExecuteAsync(
+            request,
+            isActive,
+            dbContext,
+            cancellationToken);
+
+        return Results.Ok(response);
     }
 
     private static Task<IResult> GetProduct(
