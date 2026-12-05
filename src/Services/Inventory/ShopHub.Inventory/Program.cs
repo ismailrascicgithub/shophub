@@ -3,8 +3,14 @@ using ShopHub.Inventory.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Inventory.Features.Stock;
+using ShopHub.Inventory.Infrastructure.Catalog;
+using ShopHub.Inventory.Features.Reservations;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddExceptionHandler<CatalogExceptionHandler>();
 
 builder.AddShopHubLogging();
 
@@ -19,6 +25,12 @@ builder.AddSqlServerPersistence<InventoryDbContext>();
 builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
+
+builder.AddCatalogClient();
+
+builder.Services.AddScoped<StockService>();
+
+builder.Services.AddScoped<ReservationService>();
 
 var app = builder.Build();
 
@@ -40,6 +52,10 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("GetServiceStatus")
 .WithTags("System")
 .WithSummary("Get the current service status");
+
+app.MapStockEndpoints();
+
+await app.InitializeInventoryDatabaseAsync();
 
 app.Run();
 

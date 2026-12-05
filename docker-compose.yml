@@ -240,6 +240,11 @@ services:
         Password=${INVENTORY_DB_PASSWORD:?Required};
         Encrypt=True;
         TrustServerCertificate=True;
+        
+      Database__ApplyMigrations: "true"
+      Database__SeedDemoData: "true"
+      Services__Catalog__BaseUrl: http://catalog:8080/
+      Services__Catalog__TimeoutSeconds: "5"
 
     expose:
       - "8080"
