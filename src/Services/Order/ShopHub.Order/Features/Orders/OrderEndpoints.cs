@@ -1,5 +1,7 @@
 using ShopHub.Common.Authentication;
 using ShopHub.Order.Features.Orders.CreateOrder;
+using ShopHub.Order.Features.Orders.GetOrderById;
+using ShopHub.Order.Features.Orders.GetOrders;
 
 namespace ShopHub.Order.Features.Orders;
 
@@ -21,6 +23,8 @@ public static class OrderEndpoints
             .RequireAuthorization(ShopHubPolicies.Customer);
 
         group.MapCreateOrder();
+        group.MapGetOrders();
+        group.MapGetOrderById();
 
         return app;
     }
