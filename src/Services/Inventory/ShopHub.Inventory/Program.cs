@@ -5,6 +5,7 @@ using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Inventory.Features.Stock;
 using ShopHub.Inventory.Infrastructure.Catalog;
+using ShopHub.Inventory.Features.Reservations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,8 @@ builder.AddShopHubAuthorization();
 builder.AddCatalogClient();
 
 builder.Services.AddScoped<StockService>();
+
+builder.Services.AddScoped<ReservationService>();
 
 var app = builder.Build();
 
