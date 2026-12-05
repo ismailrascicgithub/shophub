@@ -30,6 +30,13 @@ x-service-environment: &service-environment
 
   Authentication__RequireHttpsMetadata: "false"
 
+x-application-logging: &application-logging
+  driver: json-file
+
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
 
   # ========================================
@@ -139,6 +146,8 @@ services:
       context: .
       dockerfile: src/Services/Identity/ShopHub.Identity/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -159,6 +168,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Catalog/ShopHub.Catalog/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -181,6 +192,8 @@ services:
       context: .
       dockerfile: src/Services/Basket/ShopHub.Basket/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -201,6 +214,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Inventory/ShopHub.Inventory/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -223,6 +238,8 @@ services:
       context: .
       dockerfile: src/Services/Order/ShopHub.Order/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -243,6 +260,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Payment/ShopHub.Payment/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -268,6 +287,8 @@ services:
     build:
       context: .
       dockerfile: src/Gateway/ShopHub.Gateway/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -411,6 +432,30 @@ services:
     networks:
       - shophub-network
 
+  alloy:
+    image: grafana/alloy:v1.8.3
+    restart: unless-stopped
+
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+
+    volumes:
+      - ./infrastructure/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+
+    expose:
+      - "12345"
+
+    depends_on:
+      - loki
+
+    networks:
+      - shophub-network
+
 # ========================================
 # Networks
 # ========================================
@@ -429,3 +474,4 @@ volumes:
   keycloak-db-data:
   loki-data:
   grafana-data:
+  alloy-data:
