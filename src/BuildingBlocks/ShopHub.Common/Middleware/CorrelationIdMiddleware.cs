@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using ShopHub.Common.Correlation;
+using System.Diagnostics;
 
 namespace ShopHub.Common.Middleware;
 
@@ -33,6 +34,10 @@ public sealed class CorrelationIdMiddleware
 
         correlationContext.CorrelationId =
             correlationId;
+
+        Activity.Current?.SetTag(
+            "shophub.correlation_id",
+            correlationId);
 
         context.Request.Headers[
             CorrelationHeaders.CorrelationId] =

@@ -1,10 +1,15 @@
-﻿using ShopHub.Common.Authentication;
+﻿using ShopHub.Observability.Extensions;
+using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Identity.Features.Profile;
 using ShopHub.Identity.Infrastructure.Persistence;
 using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddShopHubLogging();
+
+builder.AddShopHubTracing();
 
 builder.AddServiceDefaults();
 
@@ -21,6 +26,8 @@ builder.Services.AddProfileFeature();
 var app = builder.Build();
 
 app.UseShopHubCorrelation();
+
+app.UseShopHubRequestLogging();
 
 if (app.Environment.IsDevelopment())
 {
@@ -46,3 +53,6 @@ app.MapGet("/", () => Results.Ok(new
 app.MapProfileEndpoints();
 
 app.Run();
+
+
+

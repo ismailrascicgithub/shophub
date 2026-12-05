@@ -30,6 +30,17 @@ x-service-environment: &service-environment
 
   Authentication__RequireHttpsMetadata: "false"
 
+  Observability__TracingEnabled: "true"
+  Observability__OtlpEndpoint: http://otel-collector:4317
+  Observability__SamplingRatio: "1.0"
+
+x-application-logging: &application-logging
+  driver: json-file
+
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
 
   # ========================================
@@ -139,6 +150,8 @@ services:
       context: .
       dockerfile: src/Services/Identity/ShopHub.Identity/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -159,6 +172,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Catalog/ShopHub.Catalog/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -181,6 +196,8 @@ services:
       context: .
       dockerfile: src/Services/Basket/ShopHub.Basket/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -201,6 +218,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Inventory/ShopHub.Inventory/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -223,6 +242,8 @@ services:
       context: .
       dockerfile: src/Services/Order/ShopHub.Order/Dockerfile
 
+    logging: *application-logging
+
     environment:
       <<: *service-environment
 
@@ -243,6 +264,8 @@ services:
     build:
       context: .
       dockerfile: src/Services/Payment/ShopHub.Payment/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -268,6 +291,8 @@ services:
     build:
       context: .
       dockerfile: src/Gateway/ShopHub.Gateway/Dockerfile
+
+    logging: *application-logging
 
     environment:
       <<: *service-environment
@@ -364,6 +389,121 @@ services:
     networks:
       - shophub-network
 
+  # ========================================
+  # Observability
+  # ========================================
+
+  loki:
+    image: grafana/loki:3.5.0
+    restart: unless-stopped
+
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+
+    volumes:
+      - ./infrastructure/observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+
+    expose:
+      - "3100"
+
+    networks:
+      - shophub-network
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    restart: unless-stopped
+
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Grafana password is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+    depends_on:
+      - loki
+      - tempo
+
+    networks:
+      - shophub-network
+
+  alloy:
+    image: grafana/alloy:v1.8.3
+    restart: unless-stopped
+
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+
+    volumes:
+      - ./infrastructure/observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+
+    expose:
+      - "12345"
+
+    depends_on:
+      - loki
+
+    networks:
+      - shophub-network
+        
+  tempo:
+    image: grafana/tempo:2.7.2
+    restart: unless-stopped
+
+    user: "0:0"
+
+    command:
+      - -config.file=/etc/tempo/tempo-config.yml
+
+    volumes:
+      - ./infrastructure/observability/tempo/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - tempo-data:/var/tempo
+
+    expose:
+      - "3200"
+      - "4317"
+      - "4318"
+
+    networks:
+      - shophub-network
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.127.0
+    restart: unless-stopped
+
+    command:
+      - --config=/etc/otelcol-contrib/config.yml
+
+    volumes:
+      - ./infrastructure/observability/otel-collector/otel-collector-config.yml:/etc/otelcol-contrib/config.yml:ro
+
+    ports:
+      - "127.0.0.1:4317:4317"
+
+    expose:
+      - "4318"
+      - "13133"
+
+    depends_on:
+      - tempo
+
+    networks:
+      - shophub-network
+
 # ========================================
 # Networks
 # ========================================
@@ -380,3 +520,7 @@ volumes:
   sqlserver-data:
   rabbitmq-data:
   keycloak-db-data:
+  loki-data:
+  grafana-data:
+  alloy-data:
+  tempo-data:

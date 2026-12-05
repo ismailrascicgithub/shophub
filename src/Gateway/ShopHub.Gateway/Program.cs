@@ -1,9 +1,14 @@
-using ShopHub.Common.Authentication;
+﻿using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Gateway.Configuration;
 using ShopHub.Gateway.Extensions;
+using ShopHub.Observability.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddShopHubLogging();
+
+builder.AddShopHubTracing();
 
 builder.AddServiceDefaults();
 
@@ -20,6 +25,8 @@ builder.AddShopHubReverseProxy();
 var app = builder.Build();
 
 app.UseShopHubCorrelation();
+
+app.UseShopHubRequestLogging();
 
 app.UseRouting();
 
