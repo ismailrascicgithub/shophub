@@ -12,7 +12,11 @@ public static class InventoryDatabaseInitializer
             app.Configuration.GetValue<bool>(
                 "Database:ApplyMigrations");
 
-        if (!applyMigrations)
+        var seedDemoData =
+            app.Configuration.GetValue<bool>(
+                "Database:SeedDemoData");
+
+        if (!applyMigrations && !seedDemoData)
         {
             return;
         }
@@ -23,13 +27,24 @@ public static class InventoryDatabaseInitializer
         var dbContext = scope.ServiceProvider
             .GetRequiredService<InventoryDbContext>();
 
-        app.Logger.LogInformation(
-            "Applying Inventory database migrations");
+        if (applyMigrations)
+        {
+            app.Logger.LogInformation(
+                "Applying Inventory database migrations");
 
-        await dbContext.Database.MigrateAsync(
-            cancellationToken);
+            await dbContext.Database.MigrateAsync(
+                cancellationToken);
 
-        app.Logger.LogInformation(
-            "Inventory database migrations completed");
+            app.Logger.LogInformation(
+                "Inventory database migrations completed");
+        }
+
+        if (seedDemoData)
+        {
+            await InventoryDataSeeder.SeedAsync(
+                dbContext,
+                app.Logger,
+                cancellationToken);
+        }
     }
 }
