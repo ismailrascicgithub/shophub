@@ -242,6 +242,8 @@ services:
         TrustServerCertificate=True;
         
       Database__ApplyMigrations: "true"
+      Services__Catalog__BaseUrl: http://catalog:8080/
+      Services__Catalog__TimeoutSeconds: "5"
 
     expose:
       - "8080"

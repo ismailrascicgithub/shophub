@@ -4,6 +4,7 @@ using ShopHub.Gateway.Configuration;
 using ShopHub.Gateway.Extensions;
 using ShopHub.Observability.Extensions;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddShopHubLogging();
@@ -49,5 +50,6 @@ app.MapGet("/", () => Results.Ok(new
 .AllowAnonymous();
 
 app.MapReverseProxy();
+
 
 app.Run();
