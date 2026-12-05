@@ -30,7 +30,9 @@ x-service-environment: &service-environment
 
   Authentication__RequireHttpsMetadata: "false"
 
-  Observability__TracingEnabled: "false"
+  Observability__TracingEnabled: "true"
+  Observability__OtlpEndpoint: http://otel-collector:4317
+  Observability__SamplingRatio: "1.0"
 
 x-application-logging: &application-logging
   driver: json-file
@@ -457,6 +459,49 @@ services:
 
     networks:
       - shophub-network
+        
+  tempo:
+    image: grafana/tempo:2.7.2
+    restart: unless-stopped
+
+    user: "0:0"
+
+    command:
+      - -config.file=/etc/tempo/tempo-config.yml
+
+    volumes:
+      - ./infrastructure/observability/tempo/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - tempo-data:/var/tempo
+
+    expose:
+      - "3200"
+      - "4317"
+      - "4318"
+
+    networks:
+      - shophub-network
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.127.0
+    restart: unless-stopped
+
+    command:
+      - --config=/etc/otelcol-contrib/config.yml
+
+    volumes:
+      - ./infrastructure/observability/otel-collector/otel-collector-config.yml:/etc/otelcol-contrib/config.yml:ro
+
+    ports:
+      - "127.0.0.1:4317:4317"
+
+    expose:
+      - "4318"
+      - "13133"
+
+    depends_on:
+      - tempo
+
+    networks:
+      - shophub-network
 
 # ========================================
 # Networks
@@ -477,3 +522,4 @@ volumes:
   loki-data:
   grafana-data:
   alloy-data:
+  tempo-data:
