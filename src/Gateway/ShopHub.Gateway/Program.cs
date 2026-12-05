@@ -1,5 +1,6 @@
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
+using ShopHub.Gateway.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,10 +10,7 @@ builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
 
-builder.Services
-    .AddReverseProxy()
-    .LoadFromConfig(
-        builder.Configuration.GetSection("ReverseProxy"));
+builder.AddShopHubReverseProxy();
 
 var app = builder.Build();
 
