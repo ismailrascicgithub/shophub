@@ -7,6 +7,8 @@ using ShopHub.Persistence.Extensions;
 using ShopHub.Catalog.Features.Categories;
 using ShopHub.Catalog.Features.Products;
 
+using ShopHub.Catalog.Infrastructure.Persistence.Seed;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddShopHubLogging();
@@ -46,6 +48,8 @@ app.MapGet("/", () => Results.Ok(new
 
 app.MapCategoryEndpoints();
 app.MapProductEndpoints();
+
+await app.InitializeCatalogDatabaseAsync();
 
 app.Run();
 
