@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Formatting.Compact;
+using ShopHub.Observability.Logging;
 
 namespace ShopHub.Observability.Extensions;
 
@@ -21,6 +22,14 @@ public static class LoggingExtensions
                         context.Configuration)
                     .ReadFrom.Services(services)
                     .Enrich.FromLogContext()
+                    .Enrich.WithProperty(
+                        "ServiceName",
+                        context.HostingEnvironment.ApplicationName)
+                    .Enrich.WithProperty(
+                        "Environment",
+                        context.HostingEnvironment.EnvironmentName)
+                    .Enrich.With<ActivityEnricher>()
+                    .Enrich.With<LogLevelEnricher>()
                     .WriteTo.Console(
                         new RenderedCompactJsonFormatter());
             });
