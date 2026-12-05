@@ -49,9 +49,10 @@ public static class BasketEndpoints
     }
 
     private static async Task<IResult> GetBasket(
-        ClaimsPrincipal principal,
-        BasketService basketService,
-        CancellationToken cancellationToken)
+     ClaimsPrincipal principal,
+     BasketService basketService,
+     BasketResponseService responseService,
+     CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
 
@@ -64,10 +65,12 @@ public static class BasketEndpoints
             userId,
             cancellationToken);
 
-        return Results.Ok(
-            basket is null
-                ? BasketResponse.Empty()
-                : basket.ToResponse());
+        var response =
+            await responseService.CreateResponseAsync(
+                basket,
+                cancellationToken);
+
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> AddItem(

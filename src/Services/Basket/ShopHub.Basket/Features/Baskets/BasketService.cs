@@ -3,11 +3,13 @@ using ShopHub.Basket.Domain.Entities;
 using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Basket.Validation;
 using ShopHub.Common.Exceptions;
+using ShopHub.Basket.Infrastructure.Catalog;
 
 namespace ShopHub.Basket.Features.Baskets;
 
 public sealed class BasketService(
     BasketDbContext dbContext,
+    ICatalogClient catalogClient,
     ILogger<BasketService> logger)
 {
     public async Task<Domain.Entities.Basket?> GetAsync(
@@ -29,6 +31,10 @@ public sealed class BasketService(
         CancellationToken cancellationToken)
     {
         Validate(productId, quantity);
+
+        await EnsureProductAvailableAsync(
+        productId,
+        cancellationToken);
 
         await ExecuteMutationAsync(async () =>
         {
@@ -262,6 +268,21 @@ public sealed class BasketService(
         {
             throw new ConflictException(
                 "A concurrent basket modification occurred. Refresh the basket and try again.");
+        }
+    }
+
+    private async Task EnsureProductAvailableAsync(
+    Guid productId,
+    CancellationToken cancellationToken)
+    {
+        var product = await catalogClient.GetProductAsync(
+            productId,
+            cancellationToken);
+
+        if (product is null)
+        {
+            throw new BusinessRuleException(
+                "The selected product is not available.");
         }
     }
 }

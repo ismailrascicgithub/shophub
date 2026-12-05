@@ -4,8 +4,12 @@ using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Basket.Features.Baskets;
+using ShopHub.Basket.Infrastructure.Catalog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddExceptionHandler<CatalogExceptionHandler>();
 
 builder.AddShopHubLogging();
 
@@ -22,6 +26,10 @@ builder.AddShopHubAuthentication();
 builder.AddShopHubAuthorization();
 
 builder.Services.AddScoped<BasketService>();
+
+builder.AddCatalogClient();
+
+builder.Services.AddScoped<BasketResponseService>();
 
 var app = builder.Build();
 
