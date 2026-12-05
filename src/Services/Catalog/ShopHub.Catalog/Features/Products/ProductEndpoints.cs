@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using ShopHub.Catalog.Contracts;
 using ShopHub.Catalog.Domain.Entities;
 using ShopHub.Catalog.Infrastructure.Persistence;
 using ShopHub.Catalog.Validation;
 using ShopHub.Common.Authentication;
+
 
 namespace ShopHub.Catalog.Features.Products;
 
@@ -16,22 +18,50 @@ public static class ProductEndpoints
 
         group.MapGet("/", GetProducts)
             .WithName("GetProducts")
+            .WithSummary("Search and browse active products")
+            .Produces<PagedResponse<ProductResponse>>(
+                StatusCodes.Status200OK)
+            .ProducesValidationProblem()
             .AllowAnonymous();
 
         group.MapGet("/{id:guid}", GetProduct)
             .WithName("GetProduct")
+            .WithSummary("Get an active product by ID")
+            .Produces<ProductResponse>(
+                StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .AllowAnonymous();
 
         group.MapPost("/", CreateProduct)
             .WithName("CreateProduct")
+            .WithSummary("Create a product")
+            .Produces<ProductResponse>(
+                StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .RequireAuthorization(ShopHubPolicies.Admin);
 
         group.MapPut("/{id:guid}", UpdateProduct)
             .WithName("UpdateProduct")
+            .WithSummary("Update a product")
+            .Produces<ProductResponse>(
+                StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .RequireAuthorization(ShopHubPolicies.Admin);
 
         group.MapDelete("/{id:guid}", DeleteProduct)
             .WithName("DeleteProduct")
+            .WithSummary("Deactivate a product")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .RequireAuthorization(ShopHubPolicies.Admin);
 
         var adminGroup = app.MapGroup("/api/admin/products")
@@ -39,14 +69,25 @@ public static class ProductEndpoints
             .RequireAuthorization(ShopHubPolicies.Admin);
 
         adminGroup.MapGet("/", GetAdminProducts)
-            .WithName("GetAdminProducts");
+            .WithName("GetAdminProducts")
+            .WithSummary("Search active and inactive products")
+            .Produces<PagedResponse<ProductResponse>>(
+                StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
 
         adminGroup.MapGet("/{id:guid}", GetAdminProduct)
-            .WithName("GetAdminProduct");
+            .WithName("GetAdminProduct")
+            .WithSummary("Get any product by ID")
+            .Produces<ProductResponse>(
+                StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
 
         return app;
     }
-
     private static async Task<IResult> GetProducts(
     [AsParameters] ProductQuery request,
     CatalogDbContext dbContext,
