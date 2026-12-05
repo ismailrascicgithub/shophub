@@ -1,5 +1,6 @@
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
+using ShopHub.Gateway.Configuration;
 using ShopHub.Gateway.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,11 +11,15 @@ builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
 
+builder.AddGatewayCors();
+
 builder.AddShopHubReverseProxy();
 
 var app = builder.Build();
 
 app.UseRouting();
+
+app.UseCors(GatewayCorsPolicies.Frontend);
 
 app.UseAuthentication();
 
