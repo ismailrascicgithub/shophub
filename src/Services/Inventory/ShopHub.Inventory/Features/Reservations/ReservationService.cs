@@ -99,4 +99,113 @@ public sealed class ReservationService(
         return StockReservationResult.Success(
             request.OrderId);
     }
+
+
+    public Task ConfirmAsync(
+    Guid orderId,
+    CancellationToken cancellationToken = default)
+    {
+        return TransitionAsync(
+            orderId,
+            ReservationStatus.Confirmed,
+            cancellationToken);
+    }
+
+    public Task ReleaseAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        return TransitionAsync(
+            orderId,
+            ReservationStatus.Released,
+            cancellationToken);
+    }
+
+    private async Task TransitionAsync(
+        Guid orderId,
+        ReservationStatus targetStatus,
+        CancellationToken cancellationToken)
+    {
+        ReservationValidator.ValidateOrderId(orderId);
+
+        var reservations =
+            await dbContext.StockReservations
+                .Where(x => x.OrderId == orderId)
+                .OrderBy(x => x.ProductId)
+                .ToListAsync(cancellationToken);
+
+        if (reservations.Count == 0)
+        {
+            throw new NotFoundException(
+                "Stock reservations for order",
+                orderId);
+        }
+
+        if (reservations.All(
+                x => x.Status == targetStatus))
+        {
+            return;
+        }
+
+        if (reservations.Any(
+                x => x.Status != ReservationStatus.Reserved))
+        {
+            throw new ConflictException(
+                "The reservations cannot transition to the requested status.");
+        }
+
+        var productIds = reservations
+            .Select(x => x.ProductId)
+            .ToArray();
+
+        var stocks = await dbContext.StockItems
+            .Where(x => productIds.Contains(x.ProductId))
+            .OrderBy(x => x.ProductId)
+            .ToDictionaryAsync(
+                x => x.ProductId,
+                cancellationToken);
+
+        foreach (var reservation in reservations)
+        {
+            if (!stocks.TryGetValue(
+                    reservation.ProductId,
+                    out var stock))
+            {
+                throw new InvalidOperationException(
+                    "Reserved stock item is missing.");
+            }
+
+            if (targetStatus ==
+                ReservationStatus.Confirmed)
+            {
+                if (reservation.Confirm())
+                {
+                    stock.Confirm(reservation.Quantity);
+                }
+            }
+            else
+            {
+                if (reservation.Release())
+                {
+                    stock.Release(reservation.Quantity);
+                }
+            }
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync(
+                cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                "Stock changed during reservation transition. Retry the operation.");
+        }
+
+        logger.LogInformation(
+            "Stock reservation transitioned. OrderId: {OrderId}, Status: {ReservationStatus}",
+            orderId,
+            targetStatus);
+    }
 }
