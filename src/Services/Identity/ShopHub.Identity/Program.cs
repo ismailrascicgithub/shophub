@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+builder.AddShopHubCorrelation();
+
 builder.AddSqlServerPersistence<IdentityDbContext>();
 
 builder.AddShopHubAuthentication();
@@ -17,6 +19,8 @@ builder.AddShopHubAuthorization();
 builder.Services.AddProfileFeature();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
 
 if (app.Environment.IsDevelopment())
 {

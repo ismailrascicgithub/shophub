@@ -1,0 +1,24 @@
+services:
+  identity:
+    ports:
+      - "127.0.0.1:5101:8080"
+
+  catalog:
+    ports:
+      - "127.0.0.1:5102:8080"
+
+  basket:
+    ports:
+      - "127.0.0.1:5103:8080"
+
+  inventory:
+    ports:
+      - "127.0.0.1:5104:8080"
+
+  order:
+    ports:
+      - "127.0.0.1:5105:8080"
+
+  payment:
+    ports:
+      - "127.0.0.1:5106:8080"

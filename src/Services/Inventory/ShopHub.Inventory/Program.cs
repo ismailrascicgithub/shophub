@@ -1,4 +1,4 @@
-﻿using ShopHub.Inventory.Infrastructure.Persistence;
+using ShopHub.Inventory.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
@@ -7,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+builder.AddShopHubCorrelation();
+
 builder.AddSqlServerPersistence<InventoryDbContext>();
 
 builder.AddShopHubAuthentication();
@@ -14,6 +16,8 @@ builder.AddShopHubAuthentication();
 builder.AddShopHubAuthorization();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
 
 app.MapServiceDefaults();
 
@@ -31,4 +35,3 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.Run();
-

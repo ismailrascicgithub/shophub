@@ -1,15 +1,33 @@
+using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
+using ShopHub.Gateway.Configuration;
+using ShopHub.Gateway.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.Services
-    .AddReverseProxy()
-    .LoadFromConfig(
-        builder.Configuration.GetSection("ReverseProxy"));
+builder.AddShopHubCorrelation();
+
+builder.AddShopHubAuthentication();
+
+builder.AddShopHubAuthorization();
+
+builder.AddGatewayCors();
+
+builder.AddShopHubReverseProxy();
 
 var app = builder.Build();
+
+app.UseShopHubCorrelation();
+
+app.UseRouting();
+
+app.UseCors(GatewayCorsPolicies.Frontend);
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapServiceDefaults();
 
@@ -20,7 +38,8 @@ app.MapGet("/", () => Results.Ok(new
 }))
 .WithName("GetGatewayStatus")
 .WithTags("System")
-.WithSummary("Get the API gateway status");
+.WithSummary("Get the current gateway status")
+.AllowAnonymous();
 
 app.MapReverseProxy();
 

@@ -150,8 +150,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5101:8080"
+    expose:
+      - "8080"
 
   catalog:
     <<: *service-defaults
@@ -171,8 +171,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5102:8080"
+    expose:
+      - "8080"
 
   basket:
     <<: *service-defaults
@@ -192,8 +192,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5103:8080"
+    expose:
+      - "8080"
 
   inventory:
     <<: *service-defaults
@@ -213,8 +213,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5104:8080"
+    expose:
+      - "8080"
 
   order:
     <<: *service-defaults
@@ -234,8 +234,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5105:8080"
+    expose:
+      - "8080"
 
   payment:
     <<: *service-defaults
@@ -255,8 +255,8 @@ services:
         Encrypt=True;
         TrustServerCertificate=True;
 
-    ports:
-      - "127.0.0.1:5106:8080"
+    expose:
+      - "8080"
 
   # ========================================
   # API Gateway
@@ -289,6 +289,9 @@ services:
 
     ports:
       - "127.0.0.1:5000:8080"
+
+    networks:
+      - shophub-network
 
   # ========================================
   # Keycloak Database
@@ -349,7 +352,7 @@ services:
       KEYCLOAK_DEMO_ADMIN_PASSWORD: ${KEYCLOAK_DEMO_ADMIN_PASSWORD:?Required}
 
     volumes:
-       - ./infrastructure/keycloak/realm-export.json:/opt/keycloak/data/import/shophub-realm.json:ro
+      - ./infrastructure/keycloak/realm-export.json:/opt/keycloak/data/import/shophub-realm.json:ro
 
     depends_on:
       keycloak-db:
