@@ -3,6 +3,7 @@ using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Basket.Features.Baskets;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,9 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("GetServiceStatus")
 .WithTags("System")
 .WithSummary("Get the current service status");
+
+
+app.MapBasketEndpoints();
 
 await app.InitializeBasketDatabaseAsync();
 
