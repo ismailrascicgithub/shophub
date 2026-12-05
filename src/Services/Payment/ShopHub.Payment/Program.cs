@@ -3,6 +3,7 @@ using ShopHub.Payment.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
+using ShopHub.Payment.Infrastructure.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,19 @@ builder.AddSqlServerPersistence<PaymentDbContext>();
 builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
+
+builder.Services
+    .AddOptions<PaymentSimulationOptions>()
+    .Bind(builder.Configuration.GetSection(
+        PaymentSimulationOptions.SectionName))
+    .Validate(
+        options => options.DelayMilliseconds is >= 0 and <= 10000,
+        "Payment simulation delay must be between 0 and 10000 ms.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<
+    IPaymentProvider,
+    SimulatedPaymentProvider>();
 
 var app = builder.Build();
 
