@@ -45,26 +45,4 @@ app.MapGet("/", () => Results.Ok(new
 
 app.MapProfileEndpoints();
 
-app.MapGet(
-    "/test/correlation",
-    (
-        HttpContext context,
-        ShopHub.Common.Correlation.CorrelationContext
-            correlationContext
-    ) =>
-    {
-        return Results.Ok(new
-        {
-            service = "ShopHub.Identity",
-
-            correlationId =
-                correlationContext.CorrelationId,
-
-            requestHeader = context.Request.Headers[
-                "X-Correlation-Id"].ToString()
-        });
-    })
-    .RequireAuthorization(
-        ShopHubPolicies.Customer);
-
 app.Run();
