@@ -27,4 +27,7 @@
   <Folder Name="/src/Services/Payment/">
     <Project Path="src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShopHub.Inventory.IntegrationTests/ShopHub.Inventory.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
