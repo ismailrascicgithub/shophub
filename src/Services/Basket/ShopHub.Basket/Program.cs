@@ -1,10 +1,10 @@
-﻿using ShopHub.Observability.Extensions;
+﻿using ShopHub.Basket.Features.Baskets;
+using ShopHub.Basket.Infrastructure.Catalog;
 using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
+using ShopHub.Observability.Extensions;
 using ShopHub.Persistence.Extensions;
-using ShopHub.Basket.Features.Baskets;
-using ShopHub.Basket.Infrastructure.Catalog;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,9 +25,9 @@ builder.AddShopHubAuthentication();
 
 builder.AddShopHubAuthorization();
 
-builder.Services.AddScoped<BasketService>();
-
 builder.AddCatalogClient();
+
+builder.Services.AddScoped<BasketService>();
 
 builder.Services.AddScoped<BasketResponseService>();
 
@@ -50,14 +50,11 @@ app.MapGet("/", () => Results.Ok(new
 }))
 .WithName("GetServiceStatus")
 .WithTags("System")
-.WithSummary("Get the current service status");
-
+.WithSummary("Get the current service status")
+.AllowAnonymous();
 
 app.MapBasketEndpoints();
 
 await app.InitializeBasketDatabaseAsync();
 
 app.Run();
-
-
-

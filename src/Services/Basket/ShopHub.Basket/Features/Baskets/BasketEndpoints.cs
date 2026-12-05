@@ -15,44 +15,78 @@ public static class BasketEndpoints
         group.MapGet("/", GetBasket)
             .WithName("GetBasket")
             .WithSummary("Get the current user's basket")
+            .WithDescription(
+                "Returns the authenticated user's basket with current product information and prices.")
             .Produces<BasketResponse>(
-                StatusCodes.Status200OK);
+                StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .ProducesProblem(
+                StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("/items", AddItem)
             .WithName("AddBasketItem")
             .WithSummary("Add a product to the basket")
+            .WithDescription(
+                "Adds a product or increases its existing quantity.")
             .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(
+                StatusCodes.Status409Conflict)
+            .ProducesProblem(
+                StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(
+                StatusCodes.Status503ServiceUnavailable);
 
         group.MapPut("/items/{productId:guid}", UpdateItem)
             .WithName("UpdateBasketItem")
             .WithSummary("Set the quantity of a basket item")
+            .WithDescription(
+                "Replaces the existing quantity with the requested quantity.")
             .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(
+                StatusCodes.Status404NotFound)
+            .ProducesProblem(
+                StatusCodes.Status409Conflict)
+            .ProducesProblem(
+                StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(
+                StatusCodes.Status503ServiceUnavailable);
 
         group.MapDelete("/items/{productId:guid}", RemoveItem)
             .WithName("RemoveBasketItem")
             .WithSummary("Remove a product from the basket")
+            .WithDescription(
+                "Removes the product if it exists in the current user's basket.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .ProducesValidationProblem()
+            .ProducesProblem(
+                StatusCodes.Status409Conflict);
 
         group.MapDelete("/", ClearBasket)
             .WithName("ClearBasket")
             .WithSummary("Remove all items from the basket")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .ProducesProblem(
+                StatusCodes.Status409Conflict);
 
         return app;
     }
 
     private static async Task<IResult> GetBasket(
-     ClaimsPrincipal principal,
-     BasketService basketService,
-     BasketResponseService responseService,
-     CancellationToken cancellationToken)
+        ClaimsPrincipal principal,
+        BasketService basketService,
+        BasketResponseService responseService,
+        CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
 

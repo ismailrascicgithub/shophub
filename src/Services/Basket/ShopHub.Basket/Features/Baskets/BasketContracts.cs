@@ -1,9 +1,15 @@
 namespace ShopHub.Basket.Features.Baskets;
 
+using System.Text.Json.Serialization;
+
+[JsonUnmappedMemberHandling(
+    JsonUnmappedMemberHandling.Disallow)]
 public sealed record AddBasketItemRequest(
     Guid ProductId,
     int Quantity);
 
+[JsonUnmappedMemberHandling(
+    JsonUnmappedMemberHandling.Disallow)]
 public sealed record UpdateBasketItemRequest(
     int Quantity);
 
