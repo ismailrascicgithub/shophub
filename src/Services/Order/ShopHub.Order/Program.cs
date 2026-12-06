@@ -5,6 +5,7 @@ using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Order.Infrastructure.Clients;
 using ShopHub.Order.Features.Orders;
+using ShopHub.Order.Features.Checkout;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +28,8 @@ builder.Services.AddOrderHttpClients(
     builder.Configuration);
 
 builder.Services.AddOrderFeatures();
+
+builder.Services.AddScoped<CheckoutOrchestrator>();
 
 var app = builder.Build();
 
