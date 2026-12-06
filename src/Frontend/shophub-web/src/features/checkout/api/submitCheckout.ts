@@ -12,6 +12,7 @@ import {
   createFingerprint,
   readCheckoutAttempt,
   saveCheckoutAttempt,
+  associateCheckoutOrder
 } from './checkoutAttempt'
 
 export async function submitCheckout(
@@ -64,6 +65,11 @@ export async function submitCheckout(
       'Check your order history before starting another checkout.',
     )
   }
+
+  associateCheckoutOrder(
+    userId,
+    response.orderId,
+  )
 
   return response
 }

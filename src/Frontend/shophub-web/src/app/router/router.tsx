@@ -32,6 +32,9 @@ import { BasketPage }
 import { CheckoutPage }
   from '../../features/checkout/pages/CheckoutPage'
 
+import { OrderDetailsPage }
+  from '../../features/orders/pages/OrderDetailsPage'
+
 import { RouteErrorPage }
   from './RouteErrorPage'
 
@@ -95,6 +98,10 @@ export const router = createBrowserRouter([
       {
         path: 'checkout',
         element: <CheckoutPage />,
+      },
+      {
+        path: 'orders/:id',
+        element: <OrderDetailsPage />,
       },
       {
         path: '*',
