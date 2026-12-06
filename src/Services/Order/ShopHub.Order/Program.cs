@@ -7,6 +7,7 @@ using ShopHub.Order.Infrastructure.Clients;
 using ShopHub.Order.Features.Orders;
 using ShopHub.Order.Features.Checkout;
 using ShopHub.Messaging;
+using ShopHub.Order.Features.AdminOrders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +64,8 @@ app.MapGet("/", () => Results.Ok(new
 .WithSummary("Get the current service status");
 
 app.MapOrderEndpoints();
+
+app.MapAdminOrderEndpoints();
 
 app.Run();
 
