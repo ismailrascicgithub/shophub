@@ -5,6 +5,7 @@ import type {
   CreateOrderResponse,
   Order,
   OrderSummary,
+  OrdersResponse,
 } from '../types/order.types'
 
 export const ordersApi = {
@@ -15,11 +16,22 @@ export const ordersApi = {
     )
   },
 
-  getOrders(signal?: AbortSignal) {
-    return apiClient.get<OrderSummary[]>(
-      '/api/orders',
-      { signal },
-    )
+  async getOrders(
+    signal?: AbortSignal,
+  ): Promise<OrderSummary[]> {
+    const response =
+      await apiClient.get<OrdersResponse>(
+        '/api/orders',
+        { signal },
+      )
+
+    if (!Array.isArray(response.items)) {
+      throw new Error(
+        'Invalid orders response: expected an items array.',
+      )
+    }
+
+    return response.items
   },
 
   getOrder(

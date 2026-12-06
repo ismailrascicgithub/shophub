@@ -32,8 +32,14 @@ export interface OrderSummary {
   id: string
   status: OrderStatus
   totalAmount: number
+  currency: string
+  itemCount: number
   createdAt: string
   updatedAt: string
+}
+
+export interface OrdersResponse {
+  items: OrderSummary[]
 }
 
 export interface CreateOrderRequest {
