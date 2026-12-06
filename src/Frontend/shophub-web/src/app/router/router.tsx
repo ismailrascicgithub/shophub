@@ -24,6 +24,7 @@ import { AdminLayout } from '../../features/admin/layouts/AdminLayout'
 import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage'
 import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage'
 import { AdminProductsPage } from '../../features/admin/pages/AdminProductsPage';
+import { AdminInventoryPage } from '../../features/admin/pages/AdminInventoryPage';
 
 import { RouteErrorPage } from './RouteErrorPage'
 
@@ -105,6 +106,10 @@ export const router = createBrowserRouter([
               {
                 path: 'products',
                 element: <AdminProductsPage />,
+              },
+              {
+                path: 'inventory',
+                element: <AdminInventoryPage />,
               },
             ],
           },
