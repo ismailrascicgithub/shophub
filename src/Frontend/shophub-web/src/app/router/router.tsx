@@ -20,11 +20,14 @@ import { CheckoutPage } from '../../features/checkout/pages/CheckoutPage'
 import { OrdersPage } from '../../features/orders/pages/OrdersPage'
 import { OrderDetailsPage } from '../../features/orders/pages/OrderDetailsPage'
 
-import { AdminLayout } from '../../features/admin/layouts/AdminLayout'
-import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage'
-import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage'
+import { RequireAdmin } from '../../features/admin/routes/RequireAdmin';
+import { AdminLayout } from '../../features/admin/layouts/AdminLayout';
+import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage';
+import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage';
 import { AdminProductsPage } from '../../features/admin/pages/AdminProductsPage';
 import { AdminInventoryPage } from '../../features/admin/pages/AdminInventoryPage';
+import { AdminOrdersPage } from '../../features/admin/pages/AdminOrdersPage';
+import { AdminOrderDetailsPage } from '../../features/admin/pages/AdminOrderDetailsPage';
 
 import { RouteErrorPage } from './RouteErrorPage'
 
@@ -83,17 +86,11 @@ export const router = createBrowserRouter([
 
       // Administration routes
       {
-        path: 'admin',
-        element: (
-          <ProtectedRoute
-            requiredRole={roles.admin}
-          />
-        ),
-
+        path: '/admin',
+        element: <RequireAdmin />,
         children: [
           {
             element: <AdminLayout />,
-
             children: [
               {
                 index: true,
@@ -111,11 +108,18 @@ export const router = createBrowserRouter([
                 path: 'inventory',
                 element: <AdminInventoryPage />,
               },
+              {
+                path: 'orders',
+                element: <AdminOrdersPage />,
+              },
+              {
+                path: 'orders/:id',
+                element: <AdminOrderDetailsPage />,
+              },
             ],
           },
         ],
       },
-
       // Fallback route
       {
         path: '*',

@@ -53,8 +53,18 @@ export interface AdminOrderSummary {
   userId: string;
   status: string;
   totalAmount: number;
+  currency: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminShippingAddress {
+  fullName: string;
+  street: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  phoneNumber: string;
 }
 
 export interface AdminOrderItem {
@@ -62,9 +72,11 @@ export interface AdminOrderItem {
   productName: string;
   unitPrice: number;
   quantity: number;
+  totalPrice: number;
 }
 
 export interface AdminOrderDetails extends AdminOrderSummary {
-  shippingAddress: string;
+  shippingAddress: AdminShippingAddress;
+  failureReason: string | null;
   items: AdminOrderItem[];
 }
