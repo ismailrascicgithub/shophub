@@ -12,6 +12,9 @@ import { HomePage } from '../../pages/HomePage'
 import { NotFoundPage } from '../../pages/NotFoundPage'
 import { PlaceholderPage } from '../../pages/PlaceholderPage'
 
+import { ProductsPage }
+  from '../../features/catalog/pages/ProductsPage'
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -25,7 +28,7 @@ export const router = createBrowserRouter([
 
       {
         path: 'products',
-        element: <PlaceholderPage title="Products" />,
+        element: <ProductsPage />,
       },
 
       {
