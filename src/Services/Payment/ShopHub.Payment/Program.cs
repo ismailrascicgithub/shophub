@@ -17,7 +17,8 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<PaymentDbContext>();
+builder.AddSqlServerPersistence<PaymentDbContext>(
+    enableRetryOnFailure: false); ;
 
 builder.AddShopHubAuthentication();
 

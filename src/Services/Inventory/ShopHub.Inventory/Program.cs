@@ -20,7 +20,8 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<InventoryDbContext>();
+builder.AddSqlServerPersistence<InventoryDbContext>(
+    enableRetryOnFailure: false);;
 
 builder.AddShopHubAuthentication();
 

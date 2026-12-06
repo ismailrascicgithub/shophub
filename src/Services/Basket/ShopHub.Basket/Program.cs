@@ -19,7 +19,8 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<BasketDbContext>();
+builder.AddSqlServerPersistence<BasketDbContext>(
+    enableRetryOnFailure: false);;
 
 builder.AddShopHubAuthentication();
 

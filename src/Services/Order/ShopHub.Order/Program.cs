@@ -16,7 +16,8 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<OrderDbContext>();
+builder.AddSqlServerPersistence<OrderDbContext>(
+    enableRetryOnFailure: false);;
 
 builder.AddShopHubAuthentication();
 

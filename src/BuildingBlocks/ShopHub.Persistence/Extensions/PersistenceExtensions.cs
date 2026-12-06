@@ -9,8 +9,9 @@ namespace ShopHub.Persistence.Extensions;
 public static class PersistenceExtensions
 {
     public static WebApplicationBuilder AddSqlServerPersistence<TContext>(
-        this WebApplicationBuilder builder)
-        where TContext : DbContext
+    this WebApplicationBuilder builder,
+    bool enableRetryOnFailure = true)
+    where TContext : DbContext
     {
         var connectionString =
             builder.Configuration.GetConnectionString("Database");
@@ -27,10 +28,13 @@ public static class PersistenceExtensions
                 connectionString,
                 sqlOptions =>
                 {
-                    sqlOptions.EnableRetryOnFailure(
-                        maxRetryCount: 3,
-                        maxRetryDelay: TimeSpan.FromSeconds(5),
-                        errorNumbersToAdd: null);
+                    if (enableRetryOnFailure)
+                    {
+                        sqlOptions.EnableRetryOnFailure(
+                            maxRetryCount: 3,
+                            maxRetryDelay: TimeSpan.FromSeconds(5),
+                            errorNumbersToAdd: null);
+                    }
 
                     sqlOptions.CommandTimeout(30);
                 });
