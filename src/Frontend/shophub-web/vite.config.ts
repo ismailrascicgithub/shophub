@@ -5,14 +5,14 @@ export default defineConfig({
   plugins: [react()],
 
   server: {
+    host: 'localhost',
     port: 3000,
     strictPort: true,
+  },
 
-    proxy: {
-      '/demo': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-    },
+  preview: {
+    host: 'localhost',
+    port: 3000,
+    strictPort: true,
   },
 })
