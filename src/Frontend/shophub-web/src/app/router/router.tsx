@@ -23,6 +23,7 @@ import { OrderDetailsPage } from '../../features/orders/pages/OrderDetailsPage'
 import { AdminLayout } from '../../features/admin/layouts/AdminLayout'
 import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage'
 import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage'
+import { AdminProductsPage } from '../../features/admin/pages/AdminProductsPage';
 
 import { RouteErrorPage } from './RouteErrorPage'
 
@@ -100,6 +101,10 @@ export const router = createBrowserRouter([
               {
                 path: 'categories',
                 element: <AdminCategoriesPage />,
+              },
+              {
+                path: 'products',
+                element: <AdminProductsPage />,
               },
             ],
           },
