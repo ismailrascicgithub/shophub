@@ -1,29 +1,66 @@
 import {
+  Alert,
   Button,
+  CircularProgress,
   Container,
-  Paper,
   Stack,
   Typography,
 } from '@mui/material'
 
+import { useAuth } from '../auth/useAuth'
+
 export default function App() {
+  const auth = useAuth()
+
+  if (!auth.isInitialized) {
+    return <CircularProgress />
+  }
+
+  if (auth.error) {
+    return <Alert severity="error">{auth.error}</Alert>
+  }
+
   return (
-    <Container maxWidth="md" sx={{ py: 8 }}>
-      <Paper variant="outlined" sx={{ p: 4 }}>
-        <Stack spacing={3}>
-          <Typography variant="h1">
-            ShopHub
-          </Typography>
+    <Container sx={{ py: 6 }}>
+      <Stack spacing={2}>
+        <Typography variant="h1">
+          ShopHub Authentication
+        </Typography>
 
-          <Typography color="text.secondary">
-            Discover your next favorite.
-          </Typography>
+        {auth.isAuthenticated ? (
+          <>
+            <Typography>
+              Signed in as {auth.user?.username}
+            </Typography>
 
-          <Button variant="contained">
-            Browse products
-          </Button>
-        </Stack>
-      </Paper>
+            <Typography>
+              Roles: {auth.user?.roles.join(', ')}
+            </Typography>
+
+            <Button
+              variant="contained"
+              onClick={() => void auth.logout()}
+            >
+              Sign out
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="contained"
+              onClick={() => void auth.login()}
+            >
+              Sign in
+            </Button>
+
+            <Button
+              onClick={() => void auth.register()}
+            >
+              Register
+            </Button>
+          </>
+        )}
+      </Stack>
     </Container>
   )
 }

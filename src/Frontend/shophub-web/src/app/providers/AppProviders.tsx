@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
 import { theme } from '../theme/theme'
 import { queryClient } from './queryClient'
+import { AuthProvider } from '../../auth/AuthProvider'
 
 export function AppProviders({
   children,
@@ -14,7 +15,9 @@ export function AppProviders({
       <CssBaseline />
 
       <QueryClientProvider client={queryClient}>
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
 
         {import.meta.env.DEV && (
           <ReactQueryDevtools initialIsOpen={false} />
