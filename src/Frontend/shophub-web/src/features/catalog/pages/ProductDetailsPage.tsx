@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Breadcrumbs,
   Chip,
@@ -38,6 +37,9 @@ import { formatCurrency }
   from '../../../utils/formatCurrency'
 
 import { ApiError } from '../../../api/ApiError'
+
+import { AddToBasket }
+  from '../../basket/components/AddToBasket'
 
 function ProductDetailsContent({
   productId,
@@ -173,6 +175,20 @@ function ProductDetailsContent({
 
             <Divider />
 
+            <AddToBasket
+              key={product.id}
+              productId={product.id}
+              isActive={product.isActive}
+              availableQuantity={
+                availabilityQuery.isSuccess &&
+                !availabilityQuery.isFetching
+                  ? availableQuantity
+                  : undefined
+              }
+            />
+
+            <Divider />
+
             <Typography variant="h6">
               Description
             </Typography>
@@ -187,12 +203,6 @@ function ProductDetailsContent({
               {product.description ||
                 'No description available.'}
             </Typography>
-
-            {!product.isActive && (
-              <Alert severity="warning">
-                This product is currently unavailable.
-              </Alert>
-            )}
           </Stack>
         </Box>
       </Paper>

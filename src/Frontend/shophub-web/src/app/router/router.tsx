@@ -82,6 +82,10 @@ export const router = createBrowserRouter([
           },
         ],
       },
+      {
+        path: 'basket',
+        element: <PlaceholderPage title="My basket" />,
+      },
 
       {
         path: '*',
