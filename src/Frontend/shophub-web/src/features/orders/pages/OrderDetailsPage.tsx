@@ -196,6 +196,8 @@ function OrderDetailsContent({
     return <NotFoundPage />
   }
 
+  const address = order.shippingAddress
+
   return (
     <Stack spacing={3}>
       <Button
@@ -270,6 +272,7 @@ function OrderDetailsContent({
         <OrderItems
           items={order.items}
           totalAmount={order.totalAmount}
+          currency={order.currency}
         />
 
         <Stack spacing={3}>
@@ -279,14 +282,39 @@ function OrderDetailsContent({
                 Shipping address
               </Typography>
 
-              <Typography
-                sx={{
-                  whiteSpace: 'pre-wrap',
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {order.shippingAddress}
-              </Typography>
+              {address ? (
+                <Stack
+                  spacing={0.5}
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  <Typography sx={{ fontWeight: 600 }}>
+                    {address.fullName}
+                  </Typography>
+
+                  <Typography>
+                    {address.street}
+                  </Typography>
+
+                  <Typography>
+                    {address.postalCode}{' '}
+                    {address.city}
+                  </Typography>
+
+                  <Typography>
+                    {address.country}
+                  </Typography>
+
+                  {address.phoneNumber && (
+                    <Typography color="text.secondary">
+                      Phone: {address.phoneNumber}
+                    </Typography>
+                  )}
+                </Stack>
+              ) : (
+                <Typography color="text.secondary">
+                  Shipping address is unavailable.
+                </Typography>
+              )}
             </Stack>
           </Paper>
 
@@ -332,7 +360,7 @@ function OrderDetailsContent({
 export function OrderDetailsPage() {
   const { id } = useParams()
 
-  const result = z.uuid().safeParse(id)
+  const result = z.guid().safeParse(id)
 
   if (!result.success) {
     return <NotFoundPage />

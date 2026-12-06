@@ -73,7 +73,10 @@ export function OrderHistoryCard({
             variant="h5"
             sx={{ fontWeight: 700 }}
           >
-            {formatCurrency(order.totalAmount)}
+            {formatCurrency(
+              order.totalAmount,
+              order.currency,
+            )}
           </Typography>
         </Stack>
 

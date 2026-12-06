@@ -32,11 +32,11 @@ import { BasketPage }
 import { CheckoutPage }
   from '../../features/checkout/pages/CheckoutPage'
 
-import { OrderDetailsPage }
-  from '../../features/orders/pages/OrderDetailsPage'
-
 import { OrdersPage }
   from '../../features/orders/pages/OrdersPage'
+
+import { OrderDetailsPage }
+  from '../../features/orders/pages/OrderDetailsPage'
 
 import { RouteErrorPage }
   from './RouteErrorPage'
@@ -75,6 +75,26 @@ export const router = createBrowserRouter([
             path: 'profile',
             element: <ProfilePage />,
           },
+
+          {
+            path: 'basket',
+            element: <BasketPage />,
+          },
+
+          {
+            path: 'checkout',
+            element: <CheckoutPage />,
+          },
+
+          {
+            path: 'orders',
+            element: <OrdersPage />,
+          },
+
+          {
+            path: 'orders/:id',
+            element: <OrderDetailsPage />,
+          },
         ],
       },
 
@@ -94,22 +114,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      {
-        path: 'basket',
-        element: <BasketPage />,
-      },
-      {
-        path: 'checkout',
-        element: <CheckoutPage />,
-      },
-      {
-        path: 'orders/:id',
-        element: <OrderDetailsPage />,
-      },
-      {
-        path: 'orders',
-        element: <OrdersPage />,
-      },
+
       {
         path: '*',
         element: <NotFoundPage />,

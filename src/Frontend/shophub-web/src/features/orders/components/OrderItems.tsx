@@ -15,11 +15,13 @@ import { formatCurrency }
 interface OrderItemsProps {
   items: OrderItem[]
   totalAmount: number
+  currency?: string
 }
 
 export function OrderItems({
   items,
   totalAmount,
+  currency,
 }: OrderItemsProps) {
   return (
     <Paper variant="outlined" sx={{ p: 3 }}>
@@ -28,9 +30,9 @@ export function OrderItems({
           Order items
         </Typography>
 
-        {items.map((item) => (
+        {items.map((item, index) => (
           <Stack
-            key={item.id}
+            key={item.id || `${item.productId}-${index}`}
             direction="row"
             spacing={2}
             sx={{
@@ -47,7 +49,10 @@ export function OrderItems({
                 color="text.secondary"
               >
                 {item.quantity} ×{' '}
-                {formatCurrency(item.unitPrice)}
+                {formatCurrency(
+                  item.unitPrice,
+                  currency,
+                )}
               </Typography>
             </Stack>
 
@@ -55,6 +60,7 @@ export function OrderItems({
               {formatCurrency(
                 (Math.round(item.unitPrice * 100) *
                   item.quantity) / 100,
+                currency,
               )}
             </Typography>
           </Stack>
@@ -78,7 +84,7 @@ export function OrderItems({
             color="primary"
             sx={{ fontWeight: 700 }}
           >
-            {formatCurrency(totalAmount)}
+            {formatCurrency(totalAmount, currency)}
           </Typography>
         </Stack>
       </Stack>

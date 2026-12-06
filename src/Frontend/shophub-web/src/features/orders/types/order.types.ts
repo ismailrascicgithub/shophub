@@ -9,6 +9,15 @@ export type OrderStatus =
   | 'Confirmed'
   | 'Cancelled'
 
+export interface ShippingAddress {
+  fullName: string
+  street: string
+  city: string
+  postalCode: string
+  country: string
+  phoneNumber: string | null
+}
+
 export interface OrderItem {
   id: string
   productId: string
@@ -22,7 +31,8 @@ export interface Order {
   userId: string
   status: OrderStatus
   totalAmount: number
-  shippingAddress: string
+  currency: string
+  shippingAddress: ShippingAddress
   items: OrderItem[]
   createdAt: string
   updatedAt: string

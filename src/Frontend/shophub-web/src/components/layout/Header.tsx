@@ -18,29 +18,61 @@ import {
 import MenuIcon from '@mui/icons-material/Menu'
 import StorefrontIcon from '@mui/icons-material/Storefront'
 
-import { Link as RouterLink } from 'react-router-dom'
+import {
+  Link as RouterLink,
+  useLocation,
+} from 'react-router-dom'
 
 import { useAuth } from '../../auth/useAuth'
 import { roles } from '../../auth/auth.types'
 
+import { BasketIndicator }
+  from '../../features/basket/components/BasketIndicator'
+
 export function Header() {
   const auth = useAuth()
+  const location = useLocation()
 
   const [drawerOpen, setDrawerOpen] =
     useState(false)
+
+  const isCustomer =
+    auth.hasRole(roles.customer)
 
   const navigation = [
     { label: 'Home', path: '/' },
     { label: 'Products', path: '/products' },
 
-    ...(auth.hasRole(roles.customer)
-      ? [{ label: 'Profile', path: '/profile' }]
+    ...(isCustomer
+      ? [
+          { label: 'Orders', path: '/orders' },
+          { label: 'Profile', path: '/profile' },
+        ]
       : []),
 
     ...(auth.hasRole(roles.admin)
-      ? [{ label: 'Admin', path: '/admin' }]
+      ? [
+          { label: 'Admin', path: '/admin' },
+        ]
       : []),
   ]
+
+  function signIn() {
+    void auth.login(
+      location.pathname +
+      location.search +
+      location.hash,
+    )
+  }
+
+  function isSelected(path: string): boolean {
+    return path === '/'
+      ? location.pathname === '/'
+      : (
+          location.pathname === path ||
+          location.pathname.startsWith(`${path}/`)
+        )
+  }
 
   return (
     <>
@@ -50,7 +82,7 @@ export function Header() {
         elevation={0}
       >
         <Container maxWidth="xl">
-          <Toolbar disableGutters sx={{ gap: 2 }}>
+          <Toolbar disableGutters sx={{ gap: 1 }}>
             <IconButton
               color="inherit"
               aria-label="Open navigation"
@@ -58,7 +90,7 @@ export function Header() {
               sx={{
                 display: {
                   xs: 'inline-flex',
-                  md: 'none',
+                  lg: 'none',
                 },
               }}
             >
@@ -76,7 +108,14 @@ export function Header() {
                 textDecoration: 'none',
               }}
             >
-              <StorefrontIcon />
+              <StorefrontIcon
+                sx={{
+                  display: {
+                    xs: 'none',
+                    sm: 'block',
+                  },
+                }}
+              />
 
               <Typography
                 variant="h6"
@@ -90,9 +129,10 @@ export function Header() {
               direction="row"
               spacing={1}
               sx={{
+                ml: 2,
                 display: {
                   xs: 'none',
-                  md: 'flex',
+                  lg: 'flex',
                 },
               }}
             >
@@ -102,6 +142,16 @@ export function Header() {
                   component={RouterLink}
                   to={item.path}
                   color="inherit"
+                  aria-current={
+                    isSelected(item.path)
+                      ? 'page'
+                      : undefined
+                  }
+                  sx={{
+                    bgcolor: isSelected(item.path)
+                      ? 'rgba(255,255,255,0.12)'
+                      : 'transparent',
+                  }}
                 >
                   {item.label}
                 </Button>
@@ -115,15 +165,19 @@ export function Header() {
               (auth.isAuthenticated ? (
                 <Stack
                   direction="row"
-                  spacing={2}
-                  sx={{ alignItems: 'center' }}
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                  }}
                 >
+                  {isCustomer && <BasketIndicator />}
+
                   <Typography
                     variant="body2"
                     sx={{
                       display: {
                         xs: 'none',
-                        sm: 'block',
+                        md: 'block',
                       },
                     }}
                   >
@@ -155,7 +209,7 @@ export function Header() {
 
                   <Button
                     variant="contained"
-                    onClick={() => void auth.login()}
+                    onClick={signIn}
                   >
                     Sign in
                   </Button>
@@ -186,11 +240,23 @@ export function Header() {
                 key={item.path}
                 component={RouterLink}
                 to={item.path}
+                selected={isSelected(item.path)}
                 onClick={() => setDrawerOpen(false)}
               >
                 <ListItemText primary={item.label} />
               </ListItemButton>
             ))}
+
+            {isCustomer && (
+              <ListItemButton
+                component={RouterLink}
+                to="/basket"
+                selected={isSelected('/basket')}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <ListItemText primary="Basket" />
+              </ListItemButton>
+            )}
 
             {auth.isInitialized &&
               !auth.error &&
