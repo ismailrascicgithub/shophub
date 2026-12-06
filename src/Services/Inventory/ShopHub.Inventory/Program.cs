@@ -6,6 +6,7 @@ using ShopHub.Persistence.Extensions;
 using ShopHub.Inventory.Features.Stock;
 using ShopHub.Inventory.Infrastructure.Catalog;
 using ShopHub.Inventory.Features.Reservations;
+using ShopHub.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +22,7 @@ builder.AddServiceDefaults();
 builder.AddShopHubCorrelation();
 
 builder.AddSqlServerPersistence<InventoryDbContext>(
-    enableRetryOnFailure: false);;
+    enableRetryOnFailure: false); ;
 
 builder.AddShopHubAuthentication();
 
@@ -32,6 +33,10 @@ builder.AddCatalogClient();
 builder.Services.AddScoped<StockService>();
 
 builder.Services.AddScoped<ReservationService>();
+
+builder.AddShopHubMessaging(
+    MessagingParticipant.Inventory,
+    typeof(InventoryDbContext).Assembly);
 
 var app = builder.Build();
 

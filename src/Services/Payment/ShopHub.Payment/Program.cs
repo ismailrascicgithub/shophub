@@ -6,6 +6,7 @@ using ShopHub.Persistence.Extensions;
 using ShopHub.Payment.Infrastructure.Payments;
 using ShopHub.Payment.Features.Payments.ProcessPayment;
 using ShopHub.Payment.Features.Payments;
+using ShopHub.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +39,10 @@ builder.Services.AddSingleton<
     SimulatedPaymentProvider>();
 
 builder.Services.AddScoped<PaymentProcessor>();
+
+builder.AddShopHubMessaging(
+    MessagingParticipant.Payment,
+    typeof(PaymentDbContext).Assembly);
 
 var app = builder.Build();
 

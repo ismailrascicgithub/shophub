@@ -1,4 +1,5 @@
 namespace ShopHub.Order.Infrastructure.Clients;
+using ShopHub.Common.Correlation;
 
 public static class HttpClientExtensions
 {
@@ -13,7 +14,7 @@ public static class HttpClientExtensions
                 "Services:Basket");
 
             client.Timeout = TimeSpan.FromSeconds(5);
-        });
+        }).AddHttpMessageHandler<CorrelationIdHandler>();;
 
         services.AddHttpClient<CatalogClient>(client =>
         {
@@ -22,7 +23,7 @@ public static class HttpClientExtensions
                 "Services:Catalog");
 
             client.Timeout = TimeSpan.FromSeconds(5);
-        });
+        }).AddHttpMessageHandler<CorrelationIdHandler>();;
 
         return services;
     }
