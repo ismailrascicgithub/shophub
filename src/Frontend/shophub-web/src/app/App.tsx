@@ -1,64 +1,78 @@
+import { useState } from 'react'
+
 import {
   Alert,
   Button,
-  CircularProgress,
   Container,
   Stack,
   Typography,
 } from '@mui/material'
 
+import { apiClient } from '../api/apiClient'
 import { useAuth } from '../auth/useAuth'
 
 export default function App() {
   const auth = useAuth()
 
-  if (!auth.isInitialized) {
-    return <CircularProgress />
-  }
+  const [result, setResult] = useState('')
+  const [error, setError] = useState('')
 
-  if (auth.error) {
-    return <Alert severity="error">{auth.error}</Alert>
+  async function testRequest(path: string) {
+    setResult('')
+    setError('')
+
+    try {
+      const response = await apiClient.get(path, {
+        authentication:
+          path === '/api/products'
+            ? 'none'
+            : 'required',
+      })
+
+      setResult(JSON.stringify(response, null, 2))
+    } catch (exception) {
+      setError(
+        exception instanceof Error
+          ? exception.message
+          : 'Request failed.',
+      )
+    }
   }
 
   return (
-    <Container sx={{ py: 6 }}>
+    <Container sx={{ py: 5 }}>
       <Stack spacing={2}>
-        <Typography variant="h1">
-          ShopHub Authentication
+        <Typography variant="h2">
+          API Client Test
         </Typography>
 
-        {auth.isAuthenticated ? (
-          <>
-            <Typography>
-              Signed in as {auth.user?.username}
-            </Typography>
+        <Button
+          onClick={() => void auth.login()}
+          disabled={!auth.isInitialized}
+        >
+          Sign in
+        </Button>
 
-            <Typography>
-              Roles: {auth.user?.roles.join(', ')}
-            </Typography>
+        <Button
+          onClick={() => void testRequest('/api/products')}
+        >
+          Test public catalog
+        </Button>
 
-            <Button
-              variant="contained"
-              onClick={() => void auth.logout()}
-            >
-              Sign out
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              variant="contained"
-              onClick={() => void auth.login()}
-            >
-              Sign in
-            </Button>
+        <Button
+          onClick={() => void testRequest('/api/identity/me')}
+        >
+          Test authenticated profile
+        </Button>
 
-            <Button
-              onClick={() => void auth.register()}
-            >
-              Register
-            </Button>
-          </>
+        {error && (
+          <Alert severity="error">{error}</Alert>
+        )}
+
+        {result && (
+          <pre style={{ whiteSpace: 'pre-wrap' }}>
+            {result}
+          </pre>
         )}
       </Stack>
     </Container>
