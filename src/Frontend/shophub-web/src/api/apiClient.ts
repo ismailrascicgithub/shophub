@@ -109,7 +109,7 @@ async function request<T>(
       response.status,
       await readProblem(response),
       response.headers.get('X-Correlation-Id')
-        ?? undefined,
+      ?? undefined,
     )
   }
 
@@ -117,7 +117,13 @@ async function request<T>(
     return undefined as T
   }
 
-  return await response.json() as T
+  const content = await response.text()
+
+  if (!content.trim()) {
+    return undefined as T
+  }
+
+  return JSON.parse(content) as T
 }
 
 export const apiClient = {

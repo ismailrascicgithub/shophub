@@ -26,6 +26,18 @@ import { ProductDetailsPage }
 import { ProfilePage }
   from '../../features/profile/pages/ProfilePage'
 
+import { BasketPage }
+  from '../../features/basket/pages/BasketPage'
+
+import { CheckoutPage }
+  from '../../features/checkout/pages/CheckoutPage'
+
+import { OrdersPage }
+  from '../../features/orders/pages/OrdersPage'
+
+import { OrderDetailsPage }
+  from '../../features/orders/pages/OrderDetailsPage'
+
 import { RouteErrorPage }
   from './RouteErrorPage'
 
@@ -62,6 +74,26 @@ export const router = createBrowserRouter([
           {
             path: 'profile',
             element: <ProfilePage />,
+          },
+
+          {
+            path: 'basket',
+            element: <BasketPage />,
+          },
+
+          {
+            path: 'checkout',
+            element: <CheckoutPage />,
+          },
+
+          {
+            path: 'orders',
+            element: <OrdersPage />,
+          },
+
+          {
+            path: 'orders/:id',
+            element: <OrderDetailsPage />,
           },
         ],
       },
