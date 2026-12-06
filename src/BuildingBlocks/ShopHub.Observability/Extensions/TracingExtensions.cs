@@ -1,3 +1,4 @@
+
 using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -78,6 +79,8 @@ public static class TracingExtensions
 
                 tracing.AddSource(
                     ShopHubActivitySource.Name);
+
+                tracing.AddSource("Wolverine");
 
                 tracing.AddAspNetCoreInstrumentation(
                     instrumentation =>

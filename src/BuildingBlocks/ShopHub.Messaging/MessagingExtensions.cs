@@ -7,11 +7,14 @@ using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.RabbitMQ;
 using Wolverine.SqlServer;
+using Wolverine.ErrorHandling;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ShopHub.Messaging;
 
 public static class MessagingExtensions
 {
+
     public static WebApplicationBuilder AddShopHubMessaging(
         this WebApplicationBuilder builder,
         MessagingParticipant participant,
@@ -27,6 +30,11 @@ public static class MessagingExtensions
             .Get<RabbitMqOptions>()
             ?? throw new InvalidOperationException(
                 "RabbitMQ configuration is missing.");
+
+        builder.Services.AddHealthChecks()
+            .AddCheck<RabbitMqHealthCheck>(
+                "rabbitmq",
+                tags: ["ready"]);
 
         builder.Host.UseWolverine(options =>
         {
@@ -46,6 +54,13 @@ public static class MessagingExtensions
             options.Policies.UseDurableInboxOnAllListeners();
 
             options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+
+            options.OnException<Exception>()
+                .RetryWithCooldown(
+                    TimeSpan.FromSeconds(1),
+                    TimeSpan.FromSeconds(5),
+                    TimeSpan.FromSeconds(15))
+                .Then.MoveToErrorQueue();
 
             switch (participant)
             {
