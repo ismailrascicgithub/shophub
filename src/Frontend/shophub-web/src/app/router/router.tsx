@@ -15,6 +15,9 @@ import { PlaceholderPage } from '../../pages/PlaceholderPage'
 import { ProductsPage }
   from '../../features/catalog/pages/ProductsPage'
 
+import { ProductDetailsPage }
+  from '../../features/catalog/pages/ProductDetailsPage'
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -34,7 +37,7 @@ export const router = createBrowserRouter([
       {
         path: 'products/:id',
         element: (
-          <PlaceholderPage title="Product details" />
+          <ProductDetailsPage />
         ),
       },
 
