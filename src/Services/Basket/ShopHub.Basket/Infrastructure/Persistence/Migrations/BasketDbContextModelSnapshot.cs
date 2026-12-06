@@ -79,6 +79,19 @@ namespace ShopHub.Basket.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShopHub.Basket.Domain.Entities.ProcessedCheckout", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("OrderId");
+
+                    b.ToTable("ProcessedCheckouts", (string)null);
+                });
+
             modelBuilder.Entity("ShopHub.Basket.Domain.Entities.BasketItem", b =>
                 {
                     b.HasOne("ShopHub.Basket.Domain.Entities.Basket", "Basket")

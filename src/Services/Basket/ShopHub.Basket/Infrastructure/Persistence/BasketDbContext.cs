@@ -21,4 +21,6 @@ public sealed class BasketDbContext(
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(BasketDbContext).Assembly);
     }
+    public DbSet<ProcessedCheckout> ProcessedCheckouts =>
+        Set<ProcessedCheckout>();
 }
