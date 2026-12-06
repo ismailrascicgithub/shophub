@@ -18,6 +18,9 @@ import { ProductsPage }
 import { ProductDetailsPage }
   from '../../features/catalog/pages/ProductDetailsPage'
 
+import { ProfilePage }
+  from '../../features/profile/pages/ProfilePage'
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -51,9 +54,9 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'profile',
-            element: (
-              <PlaceholderPage title="My profile" />
-            ),
+
+            element: <ProfilePage />,
+
           },
         ],
       },
