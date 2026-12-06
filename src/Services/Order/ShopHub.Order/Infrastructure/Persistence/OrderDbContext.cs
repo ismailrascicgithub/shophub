@@ -8,9 +8,14 @@ public sealed class OrderDbContext(
     DbContextOptions<OrderDbContext> options)
     : DbContext(options)
 {
-    public DbSet<OrderEntity> Orders => Set<OrderEntity>();
+    public DbSet<OrderEntity> Orders =>
+        Set<OrderEntity>();
 
-    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderItem> OrderItems =>
+        Set<OrderItem>();
+
+    public DbSet<CheckoutSaga> CheckoutSagas =>
+        Set<CheckoutSaga>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

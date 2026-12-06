@@ -218,6 +218,19 @@ services:
 
       Database__ApplyMigrations: "true"
 
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USERNAME:?Required}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Required}
+
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    
     expose:
       - "8080"
 
@@ -246,6 +259,19 @@ services:
       Services__Catalog__BaseUrl: http://catalog:8080/
       Services__Catalog__TimeoutSeconds: "5"
 
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USERNAME:?Required}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Required}
+      
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
     expose:
       - "8080"
 
@@ -271,6 +297,19 @@ services:
 
       Services__Basket: http://basket:8080/
       Services__Catalog: http://catalog:8080/
+        
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USERNAME:?Required}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Required}
+
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
 
     expose:
       - "8080"
@@ -294,6 +333,19 @@ services:
         Password=${PAYMENT_DB_PASSWORD:?Required};
         Encrypt=True;
         TrustServerCertificate=True;
+
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_USERNAME:?Required}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Required}
+
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
 
     expose:
       - "8080"

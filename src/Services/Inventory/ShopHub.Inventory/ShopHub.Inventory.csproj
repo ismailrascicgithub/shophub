@@ -5,6 +5,8 @@
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Observability\ShopHub.Observability.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Contracts\ShopHub.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Messaging\ShopHub.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>

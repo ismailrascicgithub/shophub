@@ -22,6 +22,46 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ShopHub.Order.Domain.Entities.CheckoutSaga", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CurrentState")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentState");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.ToTable("CheckoutSagas", (string)null);
+                });
+
             modelBuilder.Entity("ShopHub.Order.Domain.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -116,6 +156,15 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_OrderItems_UnitPrice", "[UnitPrice] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("ShopHub.Order.Domain.Entities.CheckoutSaga", b =>
+                {
+                    b.HasOne("ShopHub.Order.Domain.Entities.Order", null)
+                        .WithOne()
+                        .HasForeignKey("ShopHub.Order.Domain.Entities.CheckoutSaga", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShopHub.Order.Domain.Entities.Order", b =>

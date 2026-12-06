@@ -13,6 +13,10 @@ COPY src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj src/Build
 COPY src/Services/Basket/ShopHub.Basket/ShopHub.Basket.csproj src/Services/Basket/ShopHub.Basket/
 
 COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
+
+COPY src/BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj src/BuildingBlocks/ShopHub.Contracts/
+COPY src/BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj src/BuildingBlocks/ShopHub.Messaging/
+
 RUN dotnet restore src/Services/Basket/ShopHub.Basket/ShopHub.Basket.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/

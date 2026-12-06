@@ -1,21 +1,28 @@
+
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using ShopHub.Common.Correlation;
 using ShopHub.Common.Exceptions;
+using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Domain.Enums;
 using ShopHub.Order.Domain.ValueObjects;
 using ShopHub.Order.Features.Orders.Shared;
 using ShopHub.Order.Infrastructure.Clients;
 using ShopHub.Order.Infrastructure.Persistence;
+using Wolverine.EntityFrameworkCore;
 using OrderEntity = ShopHub.Order.Domain.Entities.Order;
 
 namespace ShopHub.Order.Features.Orders.CreateOrder;
 
 public sealed class CreateOrderHandler(
-    OrderDbContext dbContext,
+    IDbContextOutbox<OrderDbContext> outbox,
     BasketClient basketClient,
     CatalogClient catalogClient,
+    CorrelationContext correlationContext,
     ILogger<CreateOrderHandler> logger)
 {
+    private OrderDbContext dbContext => outbox.DbContext;
+
     public async Task<OrderResponse> HandleAsync(
         string userId,
         string authorization,
@@ -104,9 +111,18 @@ public sealed class CreateOrderHandler(
 
         dbContext.Orders.Add(order);
 
+        var correlationId =
+            correlationContext.CorrelationId
+            ?? Guid.NewGuid().ToString("N");
+
+        await outbox.PublishAsync(
+            new OrderCreated(
+                order.Id,
+                correlationId));
+
         try
         {
-            await dbContext.SaveChangesAsync(
+            await outbox.SaveChangesAndFlushMessagesAsync(
                 cancellationToken);
         }
         catch (DbUpdateException exception)
@@ -115,21 +131,9 @@ public sealed class CreateOrderHandler(
                 Number: 2601 or 2627
             })
         {
-            dbContext.ChangeTracker.Clear();
-
-            var concurrentOrder = await FindExistingOrderAsync(
-                userId,
-                request.CheckoutId,
-                cancellationToken);
-
-            if (concurrentOrder is null)
-            {
-                throw;
-            }
-
-            EnsureSameRequest(concurrentOrder, request);
-
-            return OrderResponse.FromEntity(concurrentOrder);
+            throw new ConflictException(
+                "A concurrent checkout request was detected. " +
+                "Retry using the same checkout identifier.");
         }
 
         logger.LogInformation(

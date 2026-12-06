@@ -2,6 +2,8 @@
   <Folder Name="/src/" />
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
+    <Project Path="src/BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj" />
     <Project Path="src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
   </Folder>

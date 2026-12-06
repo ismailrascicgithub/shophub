@@ -5,6 +5,8 @@ using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Order.Infrastructure.Clients;
 using ShopHub.Order.Features.Orders;
+using ShopHub.Order.Features.Checkout;
+using ShopHub.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +18,8 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<OrderDbContext>();
+builder.AddSqlServerPersistence<OrderDbContext>(
+    enableRetryOnFailure: false); ;
 
 builder.AddShopHubAuthentication();
 
@@ -26,6 +29,12 @@ builder.Services.AddOrderHttpClients(
     builder.Configuration);
 
 builder.Services.AddOrderFeatures();
+
+builder.Services.AddScoped<CheckoutOrchestrator>();
+
+builder.AddShopHubMessaging(
+    MessagingParticipant.Order,
+    typeof(OrderDbContext).Assembly);
 
 var app = builder.Build();
 

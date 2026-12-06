@@ -3,8 +3,6 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-  </ItemGroup>
-  <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
@@ -18,6 +16,11 @@
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageVersion Include="WolverineFx" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.SqlServer" Version="6.67.1" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
   <ItemGroup>
