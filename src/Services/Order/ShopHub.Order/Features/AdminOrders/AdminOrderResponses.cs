@@ -1,0 +1,43 @@
+namespace ShopHub.Order.Features.AdminOrders;
+
+public sealed record AdminOrderSummaryResponse(
+    Guid Id,
+    string UserId,
+    string Status,
+    decimal TotalAmount,
+    string Currency,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+public sealed record AdminOrderItemResponse(
+    Guid ProductId,
+    string ProductName,
+    decimal UnitPrice,
+    int Quantity,
+    decimal TotalPrice);
+
+public sealed record AdminShippingAddressResponse(
+    string FullName,
+    string Street,
+    string City,
+    string PostalCode,
+    string Country,
+    string PhoneNumber);
+
+public sealed record AdminOrderDetailsResponse(
+    Guid Id,
+    string UserId,
+    string Status,
+    decimal TotalAmount,
+    string Currency,
+    AdminShippingAddressResponse ShippingAddress,
+    string? FailureReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<AdminOrderItemResponse> Items);
+
+public sealed record AdminOrdersPageResponse(
+    IReadOnlyList<AdminOrderSummaryResponse> Items,
+    int Page,
+    int PageSize,
+    int TotalCount);
