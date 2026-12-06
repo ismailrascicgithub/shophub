@@ -26,6 +26,9 @@ import { ProductDetailsPage }
 import { ProfilePage }
   from '../../features/profile/pages/ProfilePage'
 
+import { BasketPage }
+  from '../../features/basket/pages/BasketPage'
+
 import { RouteErrorPage }
   from './RouteErrorPage'
 
@@ -84,7 +87,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'basket',
-        element: <PlaceholderPage title="My basket" />,
+        element: <BasketPage />,
       },
 
       {
