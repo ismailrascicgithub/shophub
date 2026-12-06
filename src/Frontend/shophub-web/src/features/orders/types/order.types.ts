@@ -9,31 +9,38 @@ export type OrderStatus =
   | 'Confirmed'
   | 'Cancelled'
 
+export type PaymentOutcome =
+  | 'Success'
+  | 'Failure'
+
 export interface ShippingAddress {
   fullName: string
   street: string
   city: string
   postalCode: string
   country: string
-  phoneNumber: string | null
+  phoneNumber: string
 }
 
 export interface OrderItem {
-  id: string
+  id?: string
   productId: string
   productName: string
   unitPrice: number
   quantity: number
+  totalPrice: number
 }
 
 export interface Order {
   id: string
-  userId: string
+  userId?: string
+  checkoutId: string
   status: OrderStatus
   totalAmount: number
   currency: string
   shippingAddress: ShippingAddress
   items: OrderItem[]
+  failureReason: string | null
   createdAt: string
   updatedAt: string
 }
@@ -54,10 +61,8 @@ export interface OrdersResponse {
 
 export interface CreateOrderRequest {
   checkoutId: string
-  shippingAddress: string
-  simulatePaymentFailure: boolean
+  shippingAddress: ShippingAddress
+  paymentOutcome: PaymentOutcome
 }
 
-export interface CreateOrderResponse {
-  orderId: string
-}
+export type CreateOrderResponse = Order

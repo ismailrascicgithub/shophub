@@ -17,12 +17,12 @@ import type {
 
 interface ShippingAddressFormProps {
   control: Control<CheckoutFormValues>
-  disabled: boolean
+  disabled?: boolean
 }
 
 export function ShippingAddressForm({
   control,
-  disabled,
+  disabled = false,
 }: ShippingAddressFormProps) {
   return (
     <Paper variant="outlined" sx={{ p: 3 }}>
@@ -39,6 +39,8 @@ export function ShippingAddressForm({
               {...field}
               label="Full name"
               autoComplete="name"
+              fullWidth
+              required
               disabled={disabled}
               error={Boolean(fieldState.error)}
               helperText={fieldState.error?.message}
@@ -54,6 +56,8 @@ export function ShippingAddressForm({
               {...field}
               label="Street address"
               autoComplete="street-address"
+              fullWidth
+              required
               disabled={disabled}
               error={Boolean(fieldState.error)}
               helperText={fieldState.error?.message}
@@ -79,6 +83,8 @@ export function ShippingAddressForm({
                 {...field}
                 label="City"
                 autoComplete="address-level2"
+                fullWidth
+                required
                 disabled={disabled}
                 error={Boolean(fieldState.error)}
                 helperText={fieldState.error?.message}
@@ -94,6 +100,8 @@ export function ShippingAddressForm({
                 {...field}
                 label="Postal code"
                 autoComplete="postal-code"
+                fullWidth
+                required
                 disabled={disabled}
                 error={Boolean(fieldState.error)}
                 helperText={fieldState.error?.message}
@@ -110,9 +118,33 @@ export function ShippingAddressForm({
               {...field}
               label="Country"
               autoComplete="country-name"
+              fullWidth
+              required
               disabled={disabled}
               error={Boolean(fieldState.error)}
               helperText={fieldState.error?.message}
+            />
+          )}
+        />
+
+        <Controller
+          name="phoneNumber"
+          control={control}
+          render={({ field, fieldState }) => (
+            <TextField
+              {...field}
+              label="Phone number"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+387 61 000 000"
+              fullWidth
+              required
+              disabled={disabled}
+              error={Boolean(fieldState.error)}
+              helperText={
+                fieldState.error?.message ??
+                'Phone number for delivery contact.'
+              }
             />
           )}
         />

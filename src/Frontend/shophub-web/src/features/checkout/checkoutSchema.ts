@@ -31,6 +31,16 @@ export const checkoutSchema = z.object({
     .min(2, 'Enter your country.')
     .max(80, 'Country name is too long.'),
 
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(7, 'Enter a valid phone number.')
+    .max(30, 'Phone number is too long.')
+    .regex(
+      /^\+?[0-9\s().-]+$/,
+      'Enter a valid phone number.',
+    ),
+
   paymentOutcome: z.enum([
     'success',
     'failure',

@@ -12,7 +12,7 @@ import {
   createFingerprint,
   readCheckoutAttempt,
   saveCheckoutAttempt,
-  associateCheckoutOrder
+  associateCheckoutOrder,
 } from './checkoutAttempt'
 
 export async function submitCheckout(
@@ -59,7 +59,7 @@ export async function submitCheckout(
   const response =
     await ordersApi.createOrder(request)
 
-  if (!response?.orderId) {
+  if (!response?.id) {
     throw new Error(
       'The order response did not contain an order identifier. ' +
       'Check your order history before starting another checkout.',
@@ -68,8 +68,11 @@ export async function submitCheckout(
 
   associateCheckoutOrder(
     userId,
-    response.orderId,
+    response.id,
   )
 
-  return response
+  return {
+    ...response,
+    orderId: response.id,
+  }
 }

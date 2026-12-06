@@ -95,6 +95,7 @@ export function CheckoutPage() {
       city: '',
       postalCode: '',
       country: '',
+      phoneNumber: '',
       paymentOutcome: 'success',
     },
   })
@@ -125,7 +126,7 @@ export function CheckoutPage() {
   })
 
   const onSubmit = handleSubmit(async (values) => {
-    if (submissionLock.current) {
+    if (submissionLock.current || !userId) {
       return
     }
 
@@ -139,6 +140,23 @@ export function CheckoutPage() {
       submissionLock.current = false
     }
   })
+
+  if (!auth.isAuthenticated) {
+    return (
+      <Alert severity="warning">
+        Please sign in before proceeding to checkout.
+      </Alert>
+    )
+  }
+
+  if (!userId) {
+    return (
+      <Alert severity="error">
+        Your user identifier is unavailable.
+        Please sign out and sign in again.
+      </Alert>
+    )
+  }
 
   if (basketQuery.isPending) {
     return (
@@ -174,6 +192,7 @@ export function CheckoutPage() {
     formState.isSubmitting
 
   const canSubmit =
+    Boolean(userId) &&
     !isBusy &&
     (
       Boolean(existingAttempt) ||
@@ -227,6 +246,7 @@ export function CheckoutPage() {
       <Box
         component="form"
         onSubmit={onSubmit}
+        noValidate
         sx={{
           display: 'grid',
           gap: 3,

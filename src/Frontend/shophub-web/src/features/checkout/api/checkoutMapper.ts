@@ -13,14 +13,18 @@ export function mapCheckoutRequest(
   return {
     checkoutId,
 
-    shippingAddress: [
-      values.fullName,
-      values.addressLine,
-      `${values.postalCode} ${values.city}`,
-      values.country,
-    ].join(', '),
+    shippingAddress: {
+      fullName: values.fullName.trim(),
+      street: values.addressLine.trim(),
+      city: values.city.trim(),
+      postalCode: values.postalCode.trim(),
+      country: values.country.trim(),
+      phoneNumber: values.phoneNumber.trim(),
+    },
 
-    simulatePaymentFailure:
-      values.paymentOutcome === 'failure',
+    paymentOutcome:
+      values.paymentOutcome === 'failure'
+        ? 'Failure'
+        : 'Success',
   }
 }
