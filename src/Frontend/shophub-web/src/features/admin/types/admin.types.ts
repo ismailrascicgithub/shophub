@@ -1,0 +1,70 @@
+export interface AdminCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface CategoryRequest {
+  name: string;
+  description: string;
+}
+
+export interface AdminProduct {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string;
+  sku: string;
+  price: number;
+  imageUrl: string | null;
+  isActive: boolean;
+}
+
+export interface ProductRequest {
+  categoryId: string;
+  name: string;
+  description: string;
+  sku: string;
+  price: number;
+  imageUrl: string | null;
+  isActive: boolean;
+}
+
+export interface PagedResponse<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface AdminStockItem {
+  productId: string;
+  availableQuantity: number;
+  reservedQuantity: number;
+}
+
+export interface UpdateStockRequest {
+  availableQuantity: number;
+}
+
+export interface AdminOrderSummary {
+  id: string;
+  userId: string;
+  status: string;
+  totalAmount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminOrderItem {
+  productId: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface AdminOrderDetails extends AdminOrderSummary {
+  shippingAddress: string;
+  items: AdminOrderItem[];
+}

@@ -22,6 +22,7 @@ import { OrderDetailsPage } from '../../features/orders/pages/OrderDetailsPage'
 
 import { AdminLayout } from '../../features/admin/layouts/AdminLayout'
 import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage'
+import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage'
 
 import { RouteErrorPage } from './RouteErrorPage'
 
@@ -95,6 +96,10 @@ export const router = createBrowserRouter([
               {
                 index: true,
                 element: <AdminDashboardPage />,
+              },
+              {
+                path: 'categories',
+                element: <AdminCategoriesPage />,
               },
             ],
           },
