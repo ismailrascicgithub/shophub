@@ -38,6 +38,9 @@ import { OrdersPage }
 import { OrderDetailsPage }
   from '../../features/orders/pages/OrderDetailsPage'
 
+import { RequireAdmin } from '../../features/admin/routes/RequireAdmin';
+
+
 import { RouteErrorPage }
   from './RouteErrorPage'
 
@@ -114,7 +117,16 @@ export const router = createBrowserRouter([
           },
         ],
       },
-
+      {
+        path: '/admin',
+        element: <RequireAdmin />,
+        children: [
+          {
+            index: true,
+            element: <div>Administration</div>,
+          },
+        ],
+      },
       {
         path: '*',
         element: <NotFoundPage />,
