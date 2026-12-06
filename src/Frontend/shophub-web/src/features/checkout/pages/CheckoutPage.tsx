@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type FormEvent } from 'react'
 
 import {
   Alert,
@@ -125,21 +125,25 @@ export function CheckoutPage() {
     },
   })
 
-  const onSubmit = handleSubmit(async (values) => {
-    if (submissionLock.current || !userId) {
-      return
-    }
+  const onSubmit = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
+    await handleSubmit(async (values) => {
+      if (submissionLock.current || !userId) {
+        return
+      }
 
-    submissionLock.current = true
+      submissionLock.current = true
 
-    try {
-      await mutation.mutateAsync(values)
-    } catch {
-      // The mutation error is displayed below.
-    } finally {
-      submissionLock.current = false
-    }
-  })
+      try {
+        await mutation.mutateAsync(values)
+      } catch {
+        // The mutation error is displayed below.
+      } finally {
+        submissionLock.current = false
+      }
+    })(event)
+  }
 
   if (!auth.isAuthenticated) {
     return (
