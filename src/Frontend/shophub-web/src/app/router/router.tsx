@@ -8,9 +8,14 @@ import { ProtectedRoute }
 
 import { roles } from '../../auth/auth.types'
 
-import { HomePage } from '../../pages/HomePage'
-import { NotFoundPage } from '../../pages/NotFoundPage'
-import { PlaceholderPage } from '../../pages/PlaceholderPage'
+import { HomePage }
+  from '../../pages/HomePage'
+
+import { NotFoundPage }
+  from '../../pages/NotFoundPage'
+
+import { PlaceholderPage }
+  from '../../pages/PlaceholderPage'
 
 import { ProductsPage }
   from '../../features/catalog/pages/ProductsPage'
@@ -21,10 +26,14 @@ import { ProductDetailsPage }
 import { ProfilePage }
   from '../../features/profile/pages/ProfilePage'
 
+import { RouteErrorPage }
+  from './RouteErrorPage'
+
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <MainLayout />,
+    errorElement: <RouteErrorPage />,
 
     children: [
       {
@@ -39,9 +48,7 @@ export const router = createBrowserRouter([
 
       {
         path: 'products/:id',
-        element: (
-          <ProductDetailsPage />
-        ),
+        element: <ProductDetailsPage />,
       },
 
       {
@@ -54,9 +61,7 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'profile',
-
             element: <ProfilePage />,
-
           },
         ],
       },
