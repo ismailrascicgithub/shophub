@@ -1,0 +1,78 @@
+import { createBrowserRouter } from 'react-router-dom'
+
+import { MainLayout }
+  from '../../components/layout/MainLayout'
+
+import { ProtectedRoute }
+  from '../../auth/ProtectedRoute'
+
+import { roles } from '../../auth/auth.types'
+
+import { HomePage } from '../../pages/HomePage'
+import { NotFoundPage } from '../../pages/NotFoundPage'
+import { PlaceholderPage } from '../../pages/PlaceholderPage'
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <MainLayout />,
+
+    children: [
+      {
+        index: true,
+        element: <HomePage />,
+      },
+
+      {
+        path: 'products',
+        element: <PlaceholderPage title="Products" />,
+      },
+
+      {
+        path: 'products/:id',
+        element: (
+          <PlaceholderPage title="Product details" />
+        ),
+      },
+
+      {
+        element: (
+          <ProtectedRoute
+            requiredRole={roles.customer}
+          />
+        ),
+
+        children: [
+          {
+            path: 'profile',
+            element: (
+              <PlaceholderPage title="My profile" />
+            ),
+          },
+        ],
+      },
+
+      {
+        element: (
+          <ProtectedRoute
+            requiredRole={roles.admin}
+          />
+        ),
+
+        children: [
+          {
+            path: 'admin',
+            element: (
+              <PlaceholderPage title="Administration" />
+            ),
+          },
+        ],
+      },
+
+      {
+        path: '*',
+        element: <NotFoundPage />,
+      },
+    ],
+  },
+])
