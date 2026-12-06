@@ -1,48 +1,29 @@
 import { createBrowserRouter } from 'react-router-dom'
 
-import { MainLayout }
-  from '../../components/layout/MainLayout'
+import { MainLayout } from '../../components/layout/MainLayout'
 
-import { ProtectedRoute }
-  from '../../auth/ProtectedRoute'
-
+import { ProtectedRoute } from '../../auth/ProtectedRoute'
 import { roles } from '../../auth/auth.types'
 
-import { HomePage }
-  from '../../pages/HomePage'
+import { HomePage } from '../../pages/HomePage'
+import { NotFoundPage } from '../../pages/NotFoundPage'
 
-import { NotFoundPage }
-  from '../../pages/NotFoundPage'
+import { ProductsPage } from '../../features/catalog/pages/ProductsPage'
+import { ProductDetailsPage } from '../../features/catalog/pages/ProductDetailsPage'
 
-import { PlaceholderPage }
-  from '../../pages/PlaceholderPage'
+import { ProfilePage } from '../../features/profile/pages/ProfilePage'
 
-import { ProductsPage }
-  from '../../features/catalog/pages/ProductsPage'
+import { BasketPage } from '../../features/basket/pages/BasketPage'
 
-import { ProductDetailsPage }
-  from '../../features/catalog/pages/ProductDetailsPage'
+import { CheckoutPage } from '../../features/checkout/pages/CheckoutPage'
 
-import { ProfilePage }
-  from '../../features/profile/pages/ProfilePage'
+import { OrdersPage } from '../../features/orders/pages/OrdersPage'
+import { OrderDetailsPage } from '../../features/orders/pages/OrderDetailsPage'
 
-import { BasketPage }
-  from '../../features/basket/pages/BasketPage'
+import { AdminLayout } from '../../features/admin/layouts/AdminLayout'
+import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage'
 
-import { CheckoutPage }
-  from '../../features/checkout/pages/CheckoutPage'
-
-import { OrdersPage }
-  from '../../features/orders/pages/OrdersPage'
-
-import { OrderDetailsPage }
-  from '../../features/orders/pages/OrderDetailsPage'
-
-import { RequireAdmin } from '../../features/admin/routes/RequireAdmin';
-
-
-import { RouteErrorPage }
-  from './RouteErrorPage'
+import { RouteErrorPage } from './RouteErrorPage'
 
 export const router = createBrowserRouter([
   {
@@ -51,21 +32,21 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
 
     children: [
+      // Public routes
       {
         index: true,
         element: <HomePage />,
       },
-
       {
         path: 'products',
         element: <ProductsPage />,
       },
-
       {
         path: 'products/:id',
         element: <ProductDetailsPage />,
       },
 
+      // Customer routes
       {
         element: (
           <ProtectedRoute
@@ -78,22 +59,18 @@ export const router = createBrowserRouter([
             path: 'profile',
             element: <ProfilePage />,
           },
-
           {
             path: 'basket',
             element: <BasketPage />,
           },
-
           {
             path: 'checkout',
             element: <CheckoutPage />,
           },
-
           {
             path: 'orders',
             element: <OrdersPage />,
           },
-
           {
             path: 'orders/:id',
             element: <OrderDetailsPage />,
@@ -101,7 +78,9 @@ export const router = createBrowserRouter([
         ],
       },
 
+      // Administration routes
       {
+        path: 'admin',
         element: (
           <ProtectedRoute
             requiredRole={roles.admin}
@@ -110,23 +89,19 @@ export const router = createBrowserRouter([
 
         children: [
           {
-            path: 'admin',
-            element: (
-              <PlaceholderPage title="Administration" />
-            ),
+            element: <AdminLayout />,
+
+            children: [
+              {
+                index: true,
+                element: <AdminDashboardPage />,
+              },
+            ],
           },
         ],
       },
-      {
-        path: '/admin',
-        element: <RequireAdmin />,
-        children: [
-          {
-            index: true,
-            element: <div>Administration</div>,
-          },
-        ],
-      },
+
+      // Fallback route
       {
         path: '*',
         element: <NotFoundPage />,
