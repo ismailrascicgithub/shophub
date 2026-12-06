@@ -1,0 +1,338 @@
+import { useRef } from 'react'
+
+import {
+  Alert,
+  Box,
+  Button,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material'
+
+import {
+  Link as RouterLink,
+  useNavigate,
+} from 'react-router-dom'
+
+import {
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
+
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+
+import { useAuth } from '../../../auth/useAuth'
+
+import { useBasket }
+  from '../../basket/hooks/useBasket'
+
+import { useBasketProducts }
+  from '../../basket/hooks/useBasketProducts'
+
+import { orderKeys }
+  from '../../orders/api/orderKeys'
+
+import {
+  checkoutSchema,
+  type CheckoutFormValues,
+} from '../checkoutSchema'
+
+import { submitCheckout }
+  from '../api/submitCheckout'
+
+import { readCheckoutAttempt }
+  from '../api/checkoutAttempt'
+
+import { ShippingAddressForm }
+  from '../components/ShippingAddressForm'
+
+import { PaymentSimulationForm }
+  from '../components/PaymentSimulationForm'
+
+import { formatCurrency }
+  from '../../../utils/formatCurrency'
+
+import { LoadingState }
+  from '../../../components/common/LoadingState'
+
+import { ErrorState }
+  from '../../../components/common/ErrorState'
+
+import { EmptyState }
+  from '../../../components/common/EmptyState'
+
+export function CheckoutPage() {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const submissionLock = useRef(false)
+
+  const userId = auth.user?.id ?? ''
+
+  const basketQuery = useBasket()
+
+  const items = basketQuery.data?.items ?? []
+
+  const products = useBasketProducts(items)
+
+  const {
+    control,
+    handleSubmit,
+    formState,
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+
+    defaultValues: {
+      fullName: [
+        auth.user?.firstName,
+        auth.user?.lastName,
+      ].filter(Boolean).join(' '),
+
+      addressLine: '',
+      city: '',
+      postalCode: '',
+      country: '',
+      paymentOutcome: 'success',
+    },
+  })
+
+  const mutation = useMutation({
+    mutationFn: (values: CheckoutFormValues) =>
+      submitCheckout(userId, values),
+
+    retry: false,
+
+    onSuccess: (response) => {
+      void queryClient.invalidateQueries({
+        queryKey: orderKeys.user(userId),
+      })
+
+      navigate(
+        `/orders/${response.orderId}`,
+        {
+          replace: true,
+
+          state: {
+            checkoutId:
+              readCheckoutAttempt(userId)?.checkoutId,
+          },
+        },
+      )
+    },
+  })
+
+  const onSubmit = handleSubmit(async (values) => {
+    if (submissionLock.current) {
+      return
+    }
+
+    submissionLock.current = true
+
+    try {
+      await mutation.mutateAsync(values)
+    } catch {
+      // The mutation error is displayed below.
+    } finally {
+      submissionLock.current = false
+    }
+  })
+
+  if (basketQuery.isPending) {
+    return (
+      <LoadingState message="Preparing checkout..." />
+    )
+  }
+
+  if (basketQuery.isError) {
+    return (
+      <ErrorState
+        error={basketQuery.error}
+        onRetry={() => void basketQuery.refetch()}
+      />
+    )
+  }
+
+  const existingAttempt =
+    readCheckoutAttempt(userId)
+
+  if (items.length === 0 && !existingAttempt) {
+    return (
+      <EmptyState
+        title="Your basket is empty"
+        description="Add products before proceeding to checkout."
+        actionLabel="Browse products"
+        onAction={() => navigate('/products')}
+      />
+    )
+  }
+
+  const isBusy =
+    mutation.isPending ||
+    formState.isSubmitting
+
+  const canSubmit =
+    !isBusy &&
+    (
+      Boolean(existingAttempt) ||
+      (
+        items.length > 0 &&
+        !products.isPending &&
+        !products.hasUnavailableProducts &&
+        !basketQuery.isFetching
+      )
+    )
+
+  return (
+    <Stack spacing={3}>
+      <Typography variant="h1">
+        Checkout
+      </Typography>
+
+      {existingAttempt && (
+        <Alert
+          severity="warning"
+          action={
+            <Button
+              component={RouterLink}
+              to="/orders"
+              color="inherit"
+              size="small"
+            >
+              View orders
+            </Button>
+          }
+        >
+          A previous checkout attempt exists.
+          Retry using the original checkout information.
+          Check your orders if the result is uncertain.
+        </Alert>
+      )}
+
+      {mutation.isError && (
+        <ErrorState error={mutation.error} />
+      )}
+
+      {!existingAttempt &&
+        products.hasUnavailableProducts &&
+        !products.isPending && (
+          <Alert severity="warning">
+            Some products are unavailable.
+            Return to your basket before placing an order.
+          </Alert>
+        )}
+
+      <Box
+        component="form"
+        onSubmit={onSubmit}
+        sx={{
+          display: 'grid',
+          gap: 3,
+          alignItems: 'start',
+          gridTemplateColumns: {
+            xs: '1fr',
+            lg: 'minmax(0, 2fr) minmax(300px, 1fr)',
+          },
+        }}
+      >
+        <Stack spacing={3}>
+          <ShippingAddressForm
+            control={control}
+            disabled={isBusy}
+          />
+
+          <PaymentSimulationForm
+            control={control}
+            disabled={isBusy}
+          />
+        </Stack>
+
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack spacing={3}>
+            <Typography variant="h3">
+              Order summary
+            </Typography>
+
+            {products.isPending ? (
+              <Typography color="text.secondary">
+                Loading product information...
+              </Typography>
+            ) : (
+              products.lines.map(({ item, product }) => (
+                <Stack
+                  key={item.productId}
+                  direction="row"
+                  spacing={2}
+                  sx={{
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Typography variant="body2">
+                    {product?.name ?? 'Unavailable product'}
+                    {' × '}
+                    {item.quantity}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    {product
+                      ? formatCurrency(
+                          Math.round(product.price * 100) *
+                            item.quantity / 100,
+                        )
+                      : '—'}
+                  </Typography>
+                </Stack>
+              ))
+            )}
+
+            <Divider />
+
+            <Typography sx={{ fontWeight: 600 }}>
+              Current basket estimate
+            </Typography>
+
+            <Typography
+              variant="h4"
+              color="primary"
+              sx={{ fontWeight: 700 }}
+            >
+              {formatCurrency(products.estimatedTotal)}
+            </Typography>
+
+            <Typography
+              variant="caption"
+              color="text.secondary"
+            >
+              The final order amount is calculated
+              by the server.
+            </Typography>
+
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              disabled={!canSubmit}
+              fullWidth
+            >
+              {isBusy
+                ? 'Placing order...'
+                : existingAttempt
+                  ? 'Retry checkout'
+                  : 'Place order'}
+            </Button>
+
+            <Button
+              component={RouterLink}
+              to="/basket"
+              disabled={isBusy}
+            >
+              Back to basket
+            </Button>
+          </Stack>
+        </Paper>
+      </Box>
+    </Stack>
+  )
+}

@@ -29,6 +29,9 @@ import { ProfilePage }
 import { BasketPage }
   from '../../features/basket/pages/BasketPage'
 
+import { CheckoutPage }
+  from '../../features/checkout/pages/CheckoutPage'
+
 import { RouteErrorPage }
   from './RouteErrorPage'
 
@@ -89,7 +92,10 @@ export const router = createBrowserRouter([
         path: 'basket',
         element: <BasketPage />,
       },
-
+      {
+        path: 'checkout',
+        element: <CheckoutPage />,
+      },
       {
         path: '*',
         element: <NotFoundPage />,
