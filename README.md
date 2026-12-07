@@ -648,3 +648,348 @@ A correlation identifier is propagated across synchronous service calls where co
 Distributed trace identifiers provide additional request and dependency correlation.
 
 Order identifiers are used to associate asynchronous checkout operations with their business workflow.
+
+## Distributed Checkout
+
+Checkout is implemented as an orchestrated saga coordinated by the Order Service.
+
+A checkout request does not require a single distributed database transaction across the Order, Inventory, Payment, and Basket Services.
+
+Instead, each service performs its own local business transaction and communicates the result through asynchronous messages.
+
+### Successful Checkout
+
+```mermaid
+sequenceDiagram
+    actor Customer
+    participant Order as Order Service / Saga
+    participant Inventory as Inventory Service
+    participant Payment as Payment Service
+    participant Basket as Basket Service
+
+    Customer->>Order: Submit checkout
+    Order->>Basket: Obtain checkout items
+    Order->>Order: Create order and price snapshots
+    Order-->>Customer: Checkout accepted
+
+    Order->>Inventory: ReserveStock
+    Inventory->>Inventory: Reserve available stock
+    Inventory-->>Order: StockReserved
+
+    Order->>Payment: ProcessPayment
+    Payment->>Payment: Process simulated payment
+    Payment-->>Order: PaymentSucceeded
+
+    Order->>Inventory: CommitStock
+    Inventory->>Inventory: Confirm reservation
+    Inventory-->>Order: StockCommitted
+
+    Order->>Order: Confirm order
+    Order->>Basket: OrderConfirmed
+    Basket->>Basket: Remove purchased items
+
+    Customer->>Order: Retrieve order status
+    Order-->>Customer: Confirmed
+```
+
+The Order Service stores product and price snapshots when the order is created.
+
+Historical orders therefore remain independent of subsequent catalog price changes.
+
+The sequence diagram illustrates the logical business workflow. Asynchronous commands and events are transported through RabbitMQ.
+
+### Insufficient Stock
+
+```mermaid
+sequenceDiagram
+    actor Customer
+    participant Order as Order Service / Saga
+    participant Inventory as Inventory Service
+
+    Customer->>Order: Submit checkout
+    Order->>Inventory: ReserveStock
+    Inventory->>Inventory: Validate requested quantities
+    Inventory-->>Order: StockRejected
+    Order->>Order: Cancel order
+    Customer->>Order: Retrieve order status
+    Order-->>Customer: Cancelled
+```
+
+Inventory reservation is performed atomically for the requested order items.
+
+If the reservation cannot be completed, payment processing is not started.
+
+### Failed Payment and Compensation
+
+```mermaid
+sequenceDiagram
+    actor Customer
+    participant Order as Order Service / Saga
+    participant Inventory as Inventory Service
+    participant Payment as Payment Service
+
+    Customer->>Order: Submit checkout
+
+    Order->>Inventory: ReserveStock
+    Inventory-->>Order: StockReserved
+
+    Order->>Payment: ProcessPayment
+    Payment-->>Order: PaymentFailed
+
+    Order->>Order: Begin compensation
+    Order->>Inventory: ReleaseStock
+    Inventory->>Inventory: Restore available quantity
+    Inventory-->>Order: StockReleased
+
+    Order->>Order: Cancel order
+
+    Customer->>Order: Retrieve order status
+    Order-->>Customer: Cancelled
+```
+
+A failed payment triggers compensation of the completed inventory reservation.
+
+The customer basket is preserved when checkout fails.
+
+### Order Lifecycle
+
+The order lifecycle represents checkout progress from creation through inventory reservation, payment processing, and final confirmation or cancellation.
+
+```mermaid
+flowchart TD
+    Pending[Pending]
+    Reserved[Stock Reserved]
+    Processing[Payment Processing]
+    Paid[Payment Succeeded]
+    Confirmed[Confirmed]
+    Rejected[Stock Rejected]
+    Failed[Payment Failed]
+    Compensation[Compensating]
+    Cancelled[Cancelled]
+
+    Pending --> Reserved
+    Pending --> Rejected
+    Reserved --> Processing
+    Processing --> Paid
+    Processing --> Failed
+    Paid --> Confirmed
+    Rejected --> Cancelled
+    Failed --> Compensation
+    Compensation --> Cancelled
+```
+
+This diagram describes logical workflow stages. Internal saga states and externally exposed order statuses are not necessarily identical.
+
+The frontend retrieves the current order status while asynchronous processing is in progress.
+
+### Inventory Reservation
+
+Inventory distinguishes between available and reserved quantities.
+
+Example:
+
+| Operation | Available | Reserved |
+| --- | ---: | ---: |
+| Initial stock | 10 | 0 |
+| Reserve 2 units | 8 | 2 |
+| Confirm reservation | 8 | 0 |
+
+For a failed checkout:
+
+| Operation | Available | Reserved |
+| --- | ---: | ---: |
+| Initial stock | 10 | 0 |
+| Reserve 2 units | 8 | 2 |
+| Release reservation | 10 | 0 |
+
+Inventory operations use local persistence and concurrency control to protect stock invariants and prevent overselling.
+
+Administrative stock updates do not directly modify active reservations.
+
+## Reliability and Consistency
+
+### Durable Outbox
+
+A business state change and its corresponding outgoing message must be coordinated through durable local persistence.
+
+The outbox pattern prevents a successful local database update from being silently separated from the publication of its associated business message.
+
+Wolverine provides durable messaging infrastructure for configured service operations.
+
+### Durable Inbox
+
+Incoming messages are processed through durable messaging infrastructure where configured.
+
+Inbox persistence supports message recovery and duplicate detection.
+
+Transport-level duplicate detection does not replace business-level idempotency.
+
+### Idempotency
+
+Distributed messaging may deliver the same message more than once.
+
+Business operations are designed to tolerate repeated delivery without applying the same business effect repeatedly.
+
+Examples include:
+
+- Reserving stock for the same order.
+- Confirming an existing reservation.
+- Releasing an existing reservation.
+- Processing a payment associated with an existing order.
+- Applying repeated checkout workflow events.
+- Removing purchased basket items after order confirmation.
+
+The system does not claim exactly-once message delivery.
+
+The goal is effectively-once business effects for supported duplicate-processing scenarios.
+
+### Optimistic Concurrency
+
+Concurrent modifications are controlled through database constraints and optimistic concurrency mechanisms.
+
+Inventory reservation must not allow stock quantities to become negative.
+
+Basket and inventory mutations must account for concurrent updates.
+
+Concurrency conflicts are handled through the appropriate retry or conflict-response behavior for the operation.
+
+### Eventual Consistency
+
+ShopHub uses eventual consistency across service boundaries.
+
+An accepted checkout request does not imply that the order has already been confirmed.
+
+The Order Service records the progress of the distributed workflow, and the frontend displays the current state.
+
+A successful order and its associated basket update may become visible at slightly different times.
+
+### Retries and Failed Messages
+
+Transient infrastructure failures are handled through configured messaging retries and durable persistence.
+
+Business failures, such as insufficient stock or rejected payment, are represented as workflow outcomes rather than treated as indefinitely retryable infrastructure exceptions.
+
+Messages that cannot be processed successfully require operational investigation through the configured failed-message handling infrastructure.
+
+The project does not provide a dedicated administration UI for replaying failed messages.
+
+## Observability
+
+ShopHub includes centralized structured logging and distributed tracing.
+
+### Observability Architecture
+
+```mermaid
+flowchart LR
+    Services[Gateway and Microservices]
+    Logs[Serilog JSON Logs]
+    Alloy[Grafana Alloy]
+    Loki[Loki]
+    Collector[OpenTelemetry Collector]
+    Tempo[Tempo]
+    Grafana[Grafana]
+
+    Services --> Logs
+    Logs --> Alloy
+    Alloy --> Loki
+    Services -->|OTLP traces| Collector
+    Collector --> Tempo
+    Loki --> Grafana
+    Tempo --> Grafana
+```
+
+### Structured Logging
+
+Application services use Serilog to produce structured JSON logs.
+
+Depending on the operation, log records include:
+
+- Service name.
+- Environment.
+- Timestamp.
+- Log level.
+- Message.
+- Correlation identifier.
+- Trace identifier.
+- Span identifier.
+- HTTP request metadata.
+- Order identifier for relevant business operations.
+
+Passwords, access tokens, payment credentials, and unnecessary personal information must not be included in application logs.
+
+### Centralized Logs
+
+Grafana Alloy collects application container logs and forwards them to Loki.
+
+Grafana provides centralized log exploration and application dashboards.
+
+Open Grafana:
+
+http://localhost:3001
+
+Credentials are configured in the local `.env` file.
+
+Select the ShopHub Loki datasource in Grafana Explore.
+
+All application logs:
+
+```logql
+{project="shophub"}
+```
+
+Order Service logs:
+
+```logql
+{project="shophub", service="order"} | json
+```
+
+Inventory Service logs:
+
+```logql
+{project="shophub", service="inventory"} | json
+```
+
+HTTP server errors:
+
+```logql
+{project="shophub"}
+| json
+| EventType="HttpRequestCompleted"
+| StatusCode >= 500
+```
+
+Search for a specific correlation identifier:
+
+```logql
+{project="shophub"}
+| json
+| CorrelationId="REPLACE_WITH_CORRELATION_ID"
+```
+
+### Distributed Tracing
+
+OpenTelemetry collects configured application traces, including HTTP requests, outbound HTTP calls, and database operations.
+
+Traces are exported through the OpenTelemetry Collector to Tempo.
+
+Grafana provides trace exploration and navigation between correlated logs and traces.
+
+Asynchronous checkout operations can also be investigated using their business order identifiers and the messaging trace context available in the configured instrumentation.
+
+### Dashboard
+
+The provisioned ShopHub dashboard provides an overview of application activity, request latency, server errors, and structured application logs.
+
+The dashboard is intended for local development and technical assessment.
+
+It is not a complete production monitoring or alerting platform.
+
+### RabbitMQ Management
+
+RabbitMQ Management is available at:
+
+http://localhost:15672
+
+The management interface can be used to inspect queues, exchanges, bindings, message activity, and broker connectivity.
+
+Credentials are configured in the local `.env` file.
