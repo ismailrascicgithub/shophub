@@ -406,3 +406,245 @@ Return to the standard configuration using:
 ```bash
 docker compose -f docker-compose.yml up -d --force-recreate
 ```
+
+## Authentication and Authorization
+
+ShopHub delegates authentication to Keycloak.
+
+The React application is configured as a public OpenID Connect client and uses Authorization Code Flow with Proof Key for Code Exchange (PKCE).
+
+The frontend does not contain a client secret.
+
+### Authentication Flow
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant React
+    participant Keycloak
+    participant Gateway
+    participant Service
+
+    User->>React: Open protected page
+    React->>Keycloak: Authorization request with PKCE
+    Keycloak->>User: Login page
+    User->>Keycloak: Authenticate
+    Keycloak-->>React: Authorization code
+    React->>Keycloak: Exchange code with PKCE verifier
+    Keycloak-->>React: Access token
+    React->>Gateway: API request with Bearer token
+    Gateway->>Gateway: Validate JWT and authorization policy
+    Gateway->>Service: Forward authenticated request
+    Service->>Service: Validate JWT and service authorization
+    Service-->>Gateway: Response
+    Gateway-->>React: Response
+```
+
+Access tokens are managed by the frontend authentication integration and are not intentionally persisted in browser local storage.
+
+### Keycloak Configuration
+
+| Setting | Value |
+| --- | --- |
+| Realm | shophub |
+| Frontend client | shophub-web |
+| API audience | shophub-api |
+| Local testing client | shophub-cli |
+| Frontend origin | http://localhost:3000 |
+| Authentication protocol | OpenID Connect |
+| PKCE method | S256 |
+
+The `shophub-cli` client supports password-based token requests for local API testing. This is a development convenience and is not intended for production use.
+
+### Roles
+
+| Role | Permissions |
+| --- | --- |
+| Anonymous | Browse public catalog and stock availability |
+| Customer | Manage own profile, basket, checkout, and orders |
+| Admin | Manage categories, products, inventory, and review all orders |
+
+The Admin role includes Customer permissions through the configured composite role.
+
+### Authorization Boundaries
+
+Authorization is enforced at multiple levels:
+
+1. React route protection controls access to frontend pages.
+2. The API Gateway enforces route-level authorization policies.
+3. Individual services validate JWTs and enforce their own policies.
+4. Customer-specific operations verify resource ownership using the authenticated subject.
+
+Frontend route protection is not treated as a security boundary.
+
+Customer identifiers are derived from validated access tokens rather than trusted from client-supplied request bodies.
+
+### Token Validation
+
+Backend authentication validates:
+
+- Token signature.
+- Expected issuer.
+- Expected audience.
+- Token expiration.
+- Required identity claims.
+- Role-based authorization requirements.
+
+The Keycloak realm configuration is imported automatically during initial environment setup.
+
+Changes to the realm import file do not automatically replace an existing persisted realm.
+
+## API Reference
+
+All public business API requests are routed through the YARP API Gateway.
+
+Base URL:
+
+```text
+http://localhost:5000
+```
+
+The containerized frontend also forwards same-origin `/api` requests through Nginx to the Gateway.
+
+### Identity Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/identity/me` | Customer |
+| PUT | `/api/identity/me` | Customer |
+
+The Identity Service maintains application-specific profile information associated with the authenticated Keycloak user.
+
+### Catalog Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/categories` | Public |
+| GET | `/api/categories/{id}` | Public |
+| POST | `/api/categories` | Admin |
+| PUT | `/api/categories/{id}` | Admin |
+| DELETE | `/api/categories/{id}` | Admin |
+| GET | `/api/products` | Public |
+| GET | `/api/products/{id}` | Public |
+| POST | `/api/products` | Admin |
+| PUT | `/api/products/{id}` | Admin |
+| DELETE | `/api/products/{id}` | Admin |
+
+Product listing supports pagination and catalog filtering.
+
+Inactive products are excluded from the public catalog. Administrative access to inactive products requires the Admin role.
+
+Product deletion is implemented as deactivation to preserve historical references.
+
+### Basket Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/basket` | Customer |
+| DELETE | `/api/basket` | Customer |
+| POST | `/api/basket/items` | Customer |
+| PUT | `/api/basket/items/{productId}` | Customer |
+| DELETE | `/api/basket/items/{productId}` | Customer |
+
+Basket operations are scoped to the authenticated customer.
+
+Product information and current prices are obtained from the Catalog Service. Client-supplied prices are not treated as authoritative.
+
+### Inventory Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/inventory` | Admin |
+| GET | `/api/inventory/{productId}` | Admin |
+| PUT | `/api/inventory/{productId}` | Admin |
+| GET | `/api/inventory/availability/{productId}` | Public |
+
+The Inventory Service distinguishes available stock from reserved stock.
+
+Stock reservation, confirmation, and release are internal business operations coordinated through asynchronous messages.
+
+These operations are not exposed as public customer endpoints.
+
+### Order Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | `/api/orders` | Customer |
+| GET | `/api/orders` | Customer |
+| GET | `/api/orders/{id}` | Customer |
+| GET | `/api/admin/orders` | Admin |
+| GET | `/api/admin/orders/{id}` | Admin |
+
+Order creation starts an asynchronous checkout workflow.
+
+Customers can access only their own orders.
+
+Administrative order endpoints provide read-only access to customer orders without allowing manual modification of saga or payment states.
+
+### Payment Service
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/payments/order/{orderId}` | Owner or Admin |
+
+Payment processing is triggered internally by the checkout workflow.
+
+The application does not expose a public endpoint for manually approving or rejecting a payment.
+
+### HTTP Response Conventions
+
+| Status | Meaning |
+| --- | --- |
+| 200 OK | Successful read or update |
+| 201 Created | Resource created |
+| 202 Accepted | Asynchronous operation accepted, where applicable |
+| 204 No Content | Successful operation without a response body |
+| 400 Bad Request | Invalid request or validation failure |
+| 401 Unauthorized | Missing or invalid authentication |
+| 403 Forbidden | Insufficient permissions |
+| 404 Not Found | Resource does not exist or is not accessible |
+| 409 Conflict | Duplicate resource or concurrency conflict |
+| 422 Unprocessable Entity | Business rule violation |
+| 500 Internal Server Error | Unexpected server failure |
+| 503 Service Unavailable | Required dependency unavailable |
+
+Application errors use standardized Problem Details responses where applicable.
+
+Validation errors contain field-level information. Unexpected internal errors do not expose stack traces or database details to API consumers.
+
+### OpenAPI and Scalar
+
+Individual services expose OpenAPI documentation and Scalar API references in the local development environment.
+
+Start the debug Docker Compose configuration to access service documentation directly.
+
+Example:
+
+- Catalog OpenAPI: http://localhost:5102/openapi/v1.json
+- Catalog Scalar: http://localhost:5102/scalar/v1
+
+The same development documentation pattern applies to the other business services.
+
+### Health Checks
+
+Services provide health endpoints for local diagnostics.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `/health/live` | Application liveness |
+| `/health/ready` | Configured dependency readiness checks |
+| `/health` | Combined health information |
+
+The frontend container exposes its own `/health` endpoint.
+
+A successful liveness check does not necessarily mean that every downstream dependency or asynchronous business workflow is operational.
+
+### Correlation IDs
+
+HTTP requests support the `X-Correlation-Id` header.
+
+A correlation identifier is propagated across synchronous service calls where configured and included in structured application logs.
+
+Distributed trace identifiers provide additional request and dependency correlation.
+
+Order identifiers are used to associate asynchronous checkout operations with their business workflow.
