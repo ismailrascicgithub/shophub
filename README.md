@@ -993,3 +993,152 @@ http://localhost:15672
 The management interface can be used to inspect queues, exchanges, bindings, message activity, and broker connectivity.
 
 Credentials are configured in the local `.env` file.
+
+
+## Design Decisions
+
+### Microservices Instead of a Single Application
+
+The project uses microservices to demonstrate independent service responsibilities, data ownership, distributed communication, and distributed workflow coordination.
+
+For a smaller commercial application, a modular monolith could provide a simpler operational model.
+
+The microservice architecture was selected here because distributed system behavior is a primary objective of the technical assessment.
+
+### Database per Service
+
+Each service owns its persistence model and database.
+
+This prevents direct cross-service database dependencies and makes service boundaries explicit.
+
+A single SQL Server instance is used locally to reduce infrastructure requirements without introducing shared business database ownership.
+
+### Minimal APIs
+
+ASP.NET Core Minimal APIs provide a lightweight HTTP API implementation.
+
+Endpoints are organized by feature to keep request handling, validation, and business operations close to their corresponding functionality.
+
+The project avoids unnecessary architectural layers where they do not provide meaningful separation.
+
+### External Identity Provider
+
+Keycloak handles authentication, credentials, user registration, and role management.
+
+This avoids implementing custom password storage, token issuance, and authentication protocols within business services.
+
+The Identity Service stores only application-specific user information.
+
+### Direct SPA Authentication
+
+The React application authenticates directly with Keycloak using Authorization Code Flow with PKCE.
+
+A Backend for Frontend was not introduced.
+
+The selected approach reduces the number of application components and is appropriate for the local assessment scope.
+
+A production deployment would require a separate evaluation of browser token exposure, session management, and the potential benefits of a BFF.
+
+### API Gateway
+
+YARP provides a centralized entry point for frontend API requests.
+
+It handles routing and route-level authorization without becoming responsible for business logic.
+
+Individual services retain their own authentication and authorization enforcement.
+
+### Orchestrated Saga
+
+Checkout involves multiple services with independent persistence.
+
+An orchestrated saga provides explicit workflow ownership, visible state transitions, and controlled compensation.
+
+The Order Service coordinates the workflow while Inventory and Payment Services remain responsible for their own operations.
+
+### Reliable Asynchronous Messaging
+
+RabbitMQ provides asynchronous message transport.
+
+Wolverine provides message handling and configured durable messaging infrastructure.
+
+Outbox, inbox, idempotency, and concurrency controls address common distributed messaging failure scenarios.
+
+These mechanisms do not eliminate every possible failure mode and require correct configuration and operational monitoring.
+
+### Simulated Payments
+
+Payment processing is simulated to demonstrate successful and failed checkout workflows without introducing external payment provider dependencies.
+
+The application does not process real payment cards, financial transactions, or payment credentials.
+
+### Centralized Observability
+
+Structured logs and distributed traces make cross-service interactions easier to investigate.
+
+The observability stack is included in the local environment so that architectural behavior can be demonstrated directly.
+
+## Known Limitations
+
+ShopHub is a technical assessment project and is not intended to be deployed unchanged as a production e-commerce platform.
+
+Current limitations include:
+
+- Payment processing is simulated.
+- Business databases share a single local SQL Server instance.
+- Infrastructure is configured for local development.
+- Local communication uses HTTP rather than a complete production TLS configuration.
+- Keycloak uses development-oriented configuration and demonstration accounts.
+- A password-based CLI client is enabled for local API testing.
+- Secrets are managed through local environment configuration rather than a production secret manager.
+- No production deployment or cloud infrastructure is provided.
+- No Kubernetes configuration is included.
+- No CI/CD pipeline is included.
+- No dedicated automated browser end-to-end test suite is included.
+- No load or capacity testing has been performed.
+- No high-availability database or message broker configuration is provided.
+- No dedicated administrative failed-message replay interface is provided.
+- The observability environment is intended for development and assessment.
+- Shipping, taxation, discounts, refunds, and external fulfillment integrations are outside the project scope.
+- Product images are referenced through URLs rather than managed through a dedicated media storage service.
+
+The system uses eventual consistency. Temporary differences between service states are expected while asynchronous workflows are being processed.
+
+Unexpected failures beyond the implemented retry and compensation scenarios may require manual investigation and operational recovery.
+
+## Future Improvements
+
+Potential improvements for a production-oriented version include:
+
+- Integration with a real payment provider.
+- Payment reconciliation and refund workflows.
+- Production-grade secret management.
+- HTTPS and hardened identity provider configuration.
+- Automated CI/CD pipelines.
+- Infrastructure as Code.
+- Automated browser end-to-end testing.
+- Additional integration and contract testing.
+- Load testing and capacity planning.
+- High-availability infrastructure.
+- Improved operational recovery and failed-message management.
+- Distributed metrics, service-level objectives, and alerting.
+- Product image storage and content delivery.
+- Shipping, tax, and fulfillment integrations.
+- Production security review and threat modeling.
+
+These improvements are intentionally outside the current technical assessment scope.
+
+## Development History
+
+ShopHub was developed incrementally through feature branches and Conventional Commits.
+
+The development process progressed from infrastructure and service foundations to business features, distributed checkout, customer-facing functionality, administration, and final documentation.
+
+Git history preserves the individual implementation steps.
+
+## Conclusion
+
+ShopHub demonstrates a complete local e-commerce workflow across independently structured services.
+
+The project combines secure authentication, explicit data ownership, synchronous APIs, asynchronous messaging, distributed workflow coordination, compensation, and centralized observability.
+
+The implementation prioritizes understandable architectural boundaries and practical distributed system behavior within the scope of a technical assessment.
