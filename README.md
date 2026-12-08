@@ -85,6 +85,8 @@ The project focuses on architectural correctness, maintainability, reliability, 
 
 ## Architecture
 
+Catalog, Identity, Basket, Inventory, Payment, and Order separate HTTP endpoints, use cases, domain entities, and SQL persistence into four projects per service. The unsuffixed project is the API host. Application defines the persistence interfaces, and Infrastructure implements them. For EF commands, use the service's Infrastructure project as the target and the API host as the startup project. Existing migrations live in Infrastructure.
+
 ShopHub follows a microservice architecture with explicit service boundaries and independent data ownership.
 
 The React application communicates with backend services through the API Gateway. Authentication is delegated directly to Keycloak.
@@ -412,7 +414,7 @@ docker compose -f docker-compose.yml up -d --force-recreate
 Run the suite against a running local Docker Compose stack:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-checkout.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\ShopHub.Checkout.EndToEndTests\test-checkout.ps1
 ```
 
 The suite uses the public HTTP entry point, creates a separate test customer, and checks successful checkout, simultaneous duplicate checkout, and stock confirmation recovery. It temporarily pauses Payment and Inventory to exercise the race and recovery paths, so run it on a dedicated local stack. The recovery check takes at least two minutes. The test account is disabled afterward, and the simulated orders remain in the local databases for inspection.
@@ -424,6 +426,10 @@ Add `-VerifyReview` to keep Inventory paused through the automatic retry limit a
 The successful checkout uses two products and checks that Order makes one Catalog batch request. The review scenario checks that the stalled order appears in the **Needs review** admin filter.
 
 Add `-VerifyPhaseRecovery` to verify initial stock reservation, payment reconciliation and stock release after a declined payment. The suite checks that a repeated reservation consumes one unit, repeated payment commands call the simulator once, and stock release restores the original available quantity.
+
+Run the domain, payment application, and Gateway configuration tests without Docker using `dotnet test tests/ShopHub.UnitTests`.
+
+The Basket integration test exercises the confirmation handler twice with the same order ID. Set `SHOPHUB_BASKET_TEST_CONNECTION` to a SQL Server connection string for `BasketTestDb`, using a login that can apply migrations, and run `dotnet test tests/ShopHub.Basket.IntegrationTests`. For Inventory, set `SHOPHUB_INVENTORY_TEST_CONNECTION` to a connection string for `InventoryTestDb` and run `dotnet test tests/ShopHub.Inventory.IntegrationTests`.
 
 ## Authentication and Authorization
 

@@ -11,6 +11,9 @@ COPY src/BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj src/BuildingBlocks/
 COPY src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj src/BuildingBlocks/ShopHub.Persistence/
 
 COPY src/Services/Inventory/ShopHub.Inventory/ShopHub.Inventory.csproj src/Services/Inventory/ShopHub.Inventory/
+COPY src/Services/Inventory/ShopHub.Inventory.Domain/ShopHub.Inventory.Domain.csproj src/Services/Inventory/ShopHub.Inventory.Domain/
+COPY src/Services/Inventory/ShopHub.Inventory.Application/ShopHub.Inventory.Application.csproj src/Services/Inventory/ShopHub.Inventory.Application/
+COPY src/Services/Inventory/ShopHub.Inventory.Infrastructure/ShopHub.Inventory.Infrastructure.csproj src/Services/Inventory/ShopHub.Inventory.Infrastructure/
 
 COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
 
@@ -20,7 +23,7 @@ COPY src/BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj src/BuildingB
 RUN dotnet restore src/Services/Inventory/ShopHub.Inventory/ShopHub.Inventory.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/
-COPY src/Services/Inventory/ShopHub.Inventory/ src/Services/Inventory/ShopHub.Inventory/
+COPY src/Services/Inventory/ src/Services/Inventory/
 
 RUN dotnet publish src/Services/Inventory/ShopHub.Inventory/ShopHub.Inventory.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 

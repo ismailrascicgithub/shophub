@@ -28,7 +28,7 @@ public static class GetProfileEndpoint
     {
         var profile =
             await profileService.GetOrCreateAsync(
-                principal,
+                principal.ToProfileIdentity(),
                 cancellationToken);
 
         return Results.Ok(

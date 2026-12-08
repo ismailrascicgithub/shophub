@@ -7,7 +7,8 @@ public static class StockEndpoints
         this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/inventory")
-            .WithTags("Inventory");
+            .WithTags("Inventory")
+            .AddEndpointFilter<StockErrorFilter>();
 
         group.MapGet("/", GetAll)
             .RequireAuthorization(ShopHubPolicies.Admin)

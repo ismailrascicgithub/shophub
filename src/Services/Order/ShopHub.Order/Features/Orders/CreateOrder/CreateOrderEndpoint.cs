@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
+using ShopHub.Common.Correlation;
 using ShopHub.Order.Features.Orders.Shared;
 
 namespace ShopHub.Order.Features.Orders.CreateOrder;
@@ -29,6 +30,7 @@ public static class CreateOrderEndpoint
         ClaimsPrincipal principal,
         HttpContext httpContext,
         CreateOrderHandler handler,
+        CorrelationContext correlationContext,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetRequiredUserId();
@@ -42,6 +44,7 @@ public static class CreateOrderEndpoint
                 userId,
                 authorization,
                 request,
+                correlationContext.CorrelationId,
                 cancellationToken);
 
             return Results.Created($"/api/orders/{order.Id}", order);

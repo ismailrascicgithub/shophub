@@ -13,23 +13,43 @@
   <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/Basket/">
     <Project Path="src/Services/Basket/ShopHub.Basket/ShopHub.Basket.csproj" />
+    <Project Path="src/Services/Basket/ShopHub.Basket.Domain/ShopHub.Basket.Domain.csproj" />
+    <Project Path="src/Services/Basket/ShopHub.Basket.Application/ShopHub.Basket.Application.csproj" />
+    <Project Path="src/Services/Basket/ShopHub.Basket.Infrastructure/ShopHub.Basket.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Catalog/">
     <Project Path="src/Services/Catalog/ShopHub.Catalog/ShopHub.Catalog.csproj" />
+    <Project Path="src/Services/Catalog/ShopHub.Catalog.Domain/ShopHub.Catalog.Domain.csproj" />
+    <Project Path="src/Services/Catalog/ShopHub.Catalog.Application/ShopHub.Catalog.Application.csproj" />
+    <Project Path="src/Services/Catalog/ShopHub.Catalog.Infrastructure/ShopHub.Catalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Identity/">
     <Project Path="src/Services/Identity/ShopHub.Identity/ShopHub.Identity.csproj" />
+    <Project Path="src/Services/Identity/ShopHub.Identity.Domain/ShopHub.Identity.Domain.csproj" />
+    <Project Path="src/Services/Identity/ShopHub.Identity.Application/ShopHub.Identity.Application.csproj" />
+    <Project Path="src/Services/Identity/ShopHub.Identity.Infrastructure/ShopHub.Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Inventory/">
     <Project Path="src/Services/Inventory/ShopHub.Inventory/ShopHub.Inventory.csproj" />
+    <Project Path="src/Services/Inventory/ShopHub.Inventory.Domain/ShopHub.Inventory.Domain.csproj" />
+    <Project Path="src/Services/Inventory/ShopHub.Inventory.Application/ShopHub.Inventory.Application.csproj" />
+    <Project Path="src/Services/Inventory/ShopHub.Inventory.Infrastructure/ShopHub.Inventory.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Order/">
+    <Project Path="src/Services/Order/ShopHub.Order.Application/ShopHub.Order.Application.csproj" />
+    <Project Path="src/Services/Order/ShopHub.Order.Domain/ShopHub.Order.Domain.csproj" />
+    <Project Path="src/Services/Order/ShopHub.Order.Infrastructure/ShopHub.Order.Infrastructure.csproj" />
     <Project Path="src/Services/Order/ShopHub.Order/ShopHub.Order.csproj" />
   </Folder>
   <Folder Name="/src/Services/Payment/">
     <Project Path="src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj" />
+    <Project Path="src/Services/Payment/ShopHub.Payment.Domain/ShopHub.Payment.Domain.csproj" />
+    <Project Path="src/Services/Payment/ShopHub.Payment.Application/ShopHub.Payment.Application.csproj" />
+    <Project Path="src/Services/Payment/ShopHub.Payment.Infrastructure/ShopHub.Payment.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ShopHub.Basket.IntegrationTests/ShopHub.Basket.IntegrationTests.csproj" />
     <Project Path="tests/ShopHub.Inventory.IntegrationTests/ShopHub.Inventory.IntegrationTests.csproj" />
+    <Project Path="tests/ShopHub.UnitTests/ShopHub.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using ShopHub.Order.Application;
 using ShopHub.Observability.Extensions;
 using ShopHub.Order.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
@@ -20,7 +22,11 @@ builder.AddServiceDefaults();
 builder.AddShopHubCorrelation();
 
 builder.AddSqlServerPersistence<OrderDbContext>(
-    enableRetryOnFailure: false); ;
+    enableRetryOnFailure: false);
+
+builder.Services.AddScoped<IOrderUnitOfWork, OrderUnitOfWork>();
+builder.Services.AddScoped<IOrderReader, OrderReadStore>();
+builder.Services.AddScoped<OrderQueries>();
 
 builder.AddShopHubAuthentication();
 
@@ -35,7 +41,7 @@ builder.Services.AddScoped<CheckoutOrchestrator>();
 
 builder.AddShopHubMessaging(
     MessagingParticipant.Order,
-    typeof(OrderDbContext).Assembly);
+    typeof(CheckoutMessageHandler).Assembly);
 builder.Services.AddHostedService<CheckoutRecoveryService>();
 builder.Services.AddScoped<CheckoutRetry>();
 var recoveryConfiguration = builder.Configuration.GetSection(CheckoutRecoveryOptions.SectionName);
@@ -47,6 +53,7 @@ builder.Services.AddOptions<CheckoutRecoveryOptions>()
                          options.ScanInterval > TimeSpan.Zero &&
                          options.RetryDelay > TimeSpan.Zero)
     .ValidateOnStart();
+builder.Services.AddSingleton(services => services.GetRequiredService<IOptions<CheckoutRecoveryOptions>>().Value);
 
 var app = builder.Build();
 

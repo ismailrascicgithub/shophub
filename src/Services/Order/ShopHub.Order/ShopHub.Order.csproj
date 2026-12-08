@@ -1,7 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup>  <UserSecretsId>613fa3d9-6f5a-439b-b861-fe3e5723f841</UserSecretsId>
+<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup>  <UserSecretsId>613fa3d9-6f5a-439b-b861-fe3e5723f841</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../ShopHub.Order.Application/ShopHub.Order.Application.csproj" />
+    <ProjectReference Include="../ShopHub.Order.Infrastructure/ShopHub.Order.Infrastructure.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Observability\ShopHub.Observability.csproj" />

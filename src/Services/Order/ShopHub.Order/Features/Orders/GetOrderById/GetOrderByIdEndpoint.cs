@@ -1,9 +1,7 @@
+using ShopHub.Order.Application;
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using ShopHub.Common.Authentication;
-using ShopHub.Common.Exceptions;
 using ShopHub.Order.Features.Orders.Shared;
-using ShopHub.Order.Infrastructure.Persistence;
 
 namespace ShopHub.Order.Features.Orders.GetOrderById;
 
@@ -26,24 +24,9 @@ public static class GetOrderByIdEndpoint
     private static async Task<IResult> HandleAsync(
         Guid id,
         ClaimsPrincipal principal,
-        OrderDbContext dbContext,
+        OrderQueries queries,
         CancellationToken cancellationToken)
     {
-        var userId = principal.GetRequiredUserId();
-
-        var order = await dbContext.Orders
-            .AsNoTracking()
-            .Include(order => order.Items)
-            .SingleOrDefaultAsync(
-                order => order.Id == id &&
-                         order.UserId == userId,
-                cancellationToken);
-
-        if (order is null)
-        {
-            throw new NotFoundException("Order", id);
-        }
-
-        return Results.Ok(OrderResponse.FromEntity(order));
+        return Results.Ok(await queries.GetCustomerOrderAsync(id, principal.GetRequiredUserId(), cancellationToken));
     }
 }

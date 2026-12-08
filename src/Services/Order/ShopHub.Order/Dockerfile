@@ -17,10 +17,14 @@ COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/B
 COPY src/BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj src/BuildingBlocks/ShopHub.Contracts/
 COPY src/BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj src/BuildingBlocks/ShopHub.Messaging/
 
+COPY src/Services/Order/ShopHub.Order.Application/ShopHub.Order.Application.csproj src/Services/Order/ShopHub.Order.Application/
+COPY src/Services/Order/ShopHub.Order.Domain/ShopHub.Order.Domain.csproj src/Services/Order/ShopHub.Order.Domain/
+COPY src/Services/Order/ShopHub.Order.Infrastructure/ShopHub.Order.Infrastructure.csproj src/Services/Order/ShopHub.Order.Infrastructure/
+
 RUN dotnet restore src/Services/Order/ShopHub.Order/ShopHub.Order.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/
-COPY src/Services/Order/ShopHub.Order/ src/Services/Order/ShopHub.Order/
+COPY src/Services/Order/ src/Services/Order/
 
 RUN dotnet publish src/Services/Order/ShopHub.Order/ShopHub.Order.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 

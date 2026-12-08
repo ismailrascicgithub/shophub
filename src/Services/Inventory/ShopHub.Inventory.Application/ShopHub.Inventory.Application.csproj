@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <ProjectReference Include="../ShopHub.Inventory.Domain/ShopHub.Inventory.Domain.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj" />
+  </ItemGroup>
+</Project>

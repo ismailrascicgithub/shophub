@@ -10,6 +10,7 @@ public static class BasketEndpoints
     {
         var group = app.MapGroup("/api/basket")
             .WithTags("Basket")
+            .AddEndpointFilter<BasketErrorFilter>()
             .RequireAuthorization(ShopHubPolicies.Customer);
 
         group.MapGet("/", GetBasket)
@@ -89,7 +90,6 @@ public static class BasketEndpoints
 
     private static async Task<IResult> GetBasket(
         ClaimsPrincipal principal,
-        BasketService basketService,
         BasketResponseService responseService,
         CancellationToken cancellationToken)
     {
@@ -100,16 +100,7 @@ public static class BasketEndpoints
             return Results.Unauthorized();
         }
 
-        var basket = await basketService.GetAsync(
-            userId,
-            cancellationToken);
-
-        var response =
-            await responseService.CreateResponseAsync(
-                basket,
-                cancellationToken);
-
-        return Results.Ok(response);
+        return Results.Ok(await responseService.GetAsync(userId, cancellationToken));
     }
 
     private static async Task<IResult> GetCheckoutBasket(
@@ -123,18 +114,14 @@ public static class BasketEndpoints
             return Results.Unauthorized();
         }
 
-        var basket = await basketService.GetAsync(userId, cancellationToken);
-        return Results.Ok(basket is null
-            ? new CheckoutBasketResponse([], null)
-            : new CheckoutBasketResponse(
-                basket.Items.Select(item => new CheckoutBasketItemResponse(item.ProductId, item.Quantity)).ToArray(),
-                Convert.ToHexString(basket.RowVersion)));
+        return Results.Ok(await basketService.GetCheckoutAsync(userId, cancellationToken));
     }
 
     private static async Task<IResult> AddItem(
         AddBasketItemRequest request,
         ClaimsPrincipal principal,
         BasketService basketService,
+        ILogger<BasketService> logger,
         CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
@@ -149,6 +136,8 @@ public static class BasketEndpoints
             request.ProductId,
             request.Quantity,
             cancellationToken);
+        logger.LogInformation("Basket item added. ProductId: {ProductId}, Quantity: {Quantity}",
+            request.ProductId, request.Quantity);
 
         return Results.NoContent();
     }
@@ -158,6 +147,7 @@ public static class BasketEndpoints
         UpdateBasketItemRequest request,
         ClaimsPrincipal principal,
         BasketService basketService,
+        ILogger<BasketService> logger,
         CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
@@ -172,6 +162,8 @@ public static class BasketEndpoints
             productId,
             request.Quantity,
             cancellationToken);
+        logger.LogInformation("Basket item updated. ProductId: {ProductId}, Quantity: {Quantity}",
+            productId, request.Quantity);
 
         return Results.NoContent();
     }
@@ -180,6 +172,7 @@ public static class BasketEndpoints
         Guid productId,
         ClaimsPrincipal principal,
         BasketService basketService,
+        ILogger<BasketService> logger,
         CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
@@ -193,6 +186,7 @@ public static class BasketEndpoints
             userId,
             productId,
             cancellationToken);
+        logger.LogInformation("Basket item removal completed. ProductId: {ProductId}", productId);
 
         return Results.NoContent();
     }
@@ -200,6 +194,7 @@ public static class BasketEndpoints
     private static async Task<IResult> ClearBasket(
         ClaimsPrincipal principal,
         BasketService basketService,
+        ILogger<BasketService> logger,
         CancellationToken cancellationToken)
     {
         var userId = CurrentUser.GetUserId(principal);
@@ -212,6 +207,7 @@ public static class BasketEndpoints
         await basketService.ClearAsync(
             userId,
             cancellationToken);
+        logger.LogInformation("Basket clear operation completed");
 
         return Results.NoContent();
     }

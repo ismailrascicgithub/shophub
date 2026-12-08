@@ -3,7 +3,6 @@ using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Identity.Features.Profile;
 using ShopHub.Identity.Infrastructure.Persistence;
-using ShopHub.Persistence.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,7 +14,7 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<IdentityDbContext>();
+builder.AddIdentityPersistence();
 
 builder.AddShopHubAuthentication();
 
@@ -31,7 +30,7 @@ app.UseShopHubRequestLogging();
 
 if (app.Environment.IsDevelopment())
 {
-    await app.ApplyDatabaseMigrationsAsync<IdentityDbContext>();
+    await app.ApplyIdentityMigrationsAsync();
 }
 
 app.MapServiceDefaults();

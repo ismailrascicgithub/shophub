@@ -1,7 +1,4 @@
-using Microsoft.EntityFrameworkCore;
-using ShopHub.Catalog.Domain.Entities;
-using ShopHub.Catalog.Infrastructure.Persistence;
-using ShopHub.Catalog.Validation;
+using ShopHub.Catalog.Endpoints;
 using ShopHub.Common.Authentication;
 
 namespace ShopHub.Catalog.Features.Categories;
@@ -12,7 +9,8 @@ public static class CategoryEndpoints
     this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/categories")
-            .WithTags("Categories");
+            .WithTags("Categories")
+            .AddEndpointFilter<CatalogErrorFilter>();
 
         group.MapGet("/", GetCategories)
             .WithName("GetCategories")
@@ -66,203 +64,28 @@ public static class CategoryEndpoints
     }
 
     private static async Task<IResult> GetCategories(
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
-    {
-        var categories = await dbContext.Categories
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(CategoryMapping.Projection)
-            .ToListAsync(cancellationToken);
-
-        return Results.Ok(categories);
-    }
+        CategoryService categories, CancellationToken cancellationToken) =>
+        Results.Ok(await categories.ListAsync(cancellationToken));
 
     private static async Task<IResult> GetCategory(
-        Guid id,
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
-    {
-        var category = await dbContext.Categories
-            .AsNoTracking()
-            .Where(x => x.Id == id)
-            .Select(CategoryMapping.Projection)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return category is null
-            ? Results.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Category not found")
-            : Results.Ok(category);
-    }
+        Guid id, CategoryService categories, CancellationToken cancellationToken) =>
+        Results.Ok(await categories.GetAsync(id, cancellationToken));
 
     private static async Task<IResult> CreateCategory(
-        CreateCategoryRequest request,
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
+        CreateCategoryRequest request, CategoryService categories, CancellationToken cancellationToken)
     {
-        var errors = CategoryValidator.Validate(
-            request.Name,
-            request.Description);
-
-        if (errors.Count > 0)
-        {
-            return Results.ValidationProblem(errors);
-        }
-
-        var name = request.Name.Trim();
-
-        var exists = await dbContext.Categories
-            .AnyAsync(
-                x => x.Name == name,
-                cancellationToken);
-
-        if (exists)
-        {
-            return CategoryConflict();
-        }
-
-        var category = new Category
-        {
-            Name = name,
-            Description =
-                request.Description?.Trim() ?? string.Empty
-        };
-
-        dbContext.Categories.Add(category);
-
-        try
-        {
-            await dbContext.SaveChangesAsync(
-                cancellationToken);
-        }
-        catch (DbUpdateException exception)
-            when (DatabaseErrors
-                .IsUniqueConstraintViolation(exception))
-        {
-            return CategoryConflict();
-        }
-
-        return Results.Created(
-            $"/api/categories/{category.Id}",
-            category.ToResponse());
+        var category = await categories.CreateAsync(request, cancellationToken);
+        return Results.Created($"/api/categories/{category.Id}", category);
     }
 
     private static async Task<IResult> UpdateCategory(
-        Guid id,
-        UpdateCategoryRequest request,
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
-    {
-        var errors = CategoryValidator.Validate(
-            request.Name,
-            request.Description);
-
-        if (errors.Count > 0)
-        {
-            return Results.ValidationProblem(errors);
-        }
-
-        var category = await dbContext.Categories
-            .SingleOrDefaultAsync(
-                x => x.Id == id,
-                cancellationToken);
-
-        if (category is null)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Category not found");
-        }
-
-        var name = request.Name.Trim();
-
-        var exists = await dbContext.Categories
-            .AnyAsync(
-                x => x.Name == name && x.Id != id,
-                cancellationToken);
-
-        if (exists)
-        {
-            return CategoryConflict();
-        }
-
-        category.Name = name;
-        category.Description =
-            request.Description?.Trim() ?? string.Empty;
-
-        try
-        {
-            await dbContext.SaveChangesAsync(
-                cancellationToken);
-        }
-        catch (DbUpdateException exception)
-            when (DatabaseErrors
-                .IsUniqueConstraintViolation(exception))
-        {
-            return CategoryConflict();
-        }
-
-        return Results.Ok(category.ToResponse());
-    }
+        Guid id, UpdateCategoryRequest request, CategoryService categories, CancellationToken cancellationToken) =>
+        Results.Ok(await categories.UpdateAsync(id, request, cancellationToken));
 
     private static async Task<IResult> DeleteCategory(
-        Guid id,
-        CatalogDbContext dbContext,
-        CancellationToken cancellationToken)
+        Guid id, CategoryService categories, CancellationToken cancellationToken)
     {
-        var category = await dbContext.Categories
-            .SingleOrDefaultAsync(
-                x => x.Id == id,
-                cancellationToken);
-
-        if (category is null)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Category not found");
-        }
-
-        var hasProducts = await dbContext.Products
-            .AnyAsync(
-                x => x.CategoryId == id,
-                cancellationToken);
-
-        if (hasProducts)
-        {
-            return CategoryHasProducts();
-        }
-
-        dbContext.Categories.Remove(category);
-
-        try
-        {
-            await dbContext.SaveChangesAsync(
-                cancellationToken);
-        }
-        catch (DbUpdateException exception)
-            when (DatabaseErrors
-                .IsConstraintViolation(exception))
-        {
-            return CategoryHasProducts();
-        }
-
+        await categories.DeleteAsync(id, cancellationToken);
         return Results.NoContent();
-    }
-
-    private static IResult CategoryConflict()
-    {
-        return Results.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: "Category already exists",
-            detail: "A category with this name already exists.");
-    }
-
-    private static IResult CategoryHasProducts()
-    {
-        return Results.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: "Category cannot be deleted",
-            detail: "The category contains existing products.");
     }
 }

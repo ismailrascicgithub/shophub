@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using ShopHub.Common.Exceptions;
+using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
 using ShopHub.Inventory.Domain.Enums;
 using ShopHub.Inventory.Features.Reservations;
@@ -166,7 +166,7 @@ public sealed class ReservationTests(
             orderId,
             new ReservationLine(productId, 3));
 
-        await Assert.ThrowsAsync<ConflictException>(
+        await Assert.ThrowsAsync<StockConflictException>(
             async () =>
             {
                 await ReserveAsync(
@@ -266,7 +266,7 @@ public sealed class ReservationTests(
 
         await ConfirmAsync(orderId);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        await Assert.ThrowsAsync<StockConflictException>(
             () => ReleaseAsync(orderId));
 
         var stock = await GetStockAsync(productId);
@@ -289,7 +289,7 @@ public sealed class ReservationTests(
 
         await ReleaseAsync(orderId);
 
-        await Assert.ThrowsAsync<ConflictException>(
+        await Assert.ThrowsAsync<StockConflictException>(
             () => ConfirmAsync(orderId));
 
         var stock = await GetStockAsync(productId);
@@ -486,7 +486,7 @@ public sealed class ReservationTests(
         InventoryDbContext context)
     {
         return new ReservationService(
-            context,
+            new InventoryStore(context, NullLogger<InventoryStore>.Instance),
             NullLogger<ReservationService>.Instance);
     }
 }

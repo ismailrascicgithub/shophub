@@ -11,6 +11,9 @@ COPY src/BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj src/BuildingBlocks/
 COPY src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj src/BuildingBlocks/ShopHub.Persistence/
 
 COPY src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj src/Services/Payment/ShopHub.Payment/
+COPY src/Services/Payment/ShopHub.Payment.Domain/ShopHub.Payment.Domain.csproj src/Services/Payment/ShopHub.Payment.Domain/
+COPY src/Services/Payment/ShopHub.Payment.Application/ShopHub.Payment.Application.csproj src/Services/Payment/ShopHub.Payment.Application/
+COPY src/Services/Payment/ShopHub.Payment.Infrastructure/ShopHub.Payment.Infrastructure.csproj src/Services/Payment/ShopHub.Payment.Infrastructure/
 
 COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
 
@@ -20,7 +23,7 @@ COPY src/BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj src/BuildingB
 RUN dotnet restore src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/
-COPY src/Services/Payment/ShopHub.Payment/ src/Services/Payment/ShopHub.Payment/
+COPY src/Services/Payment/ src/Services/Payment/
 
 RUN dotnet publish src/Services/Payment/ShopHub.Payment/ShopHub.Payment.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
