@@ -20,6 +20,8 @@ public sealed class CheckoutSaga
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+    public int AutomaticRecoveryAttempts { get; private set; }
+    public DateTimeOffset? LastRecoveryAttemptAt { get; private set; }
 
     public byte[] RowVersion { get; private set; } = [];
 
@@ -51,6 +53,27 @@ public sealed class CheckoutSaga
         return CurrentState == state;
     }
 
+    public static bool SupportsRecovery(CheckoutSagaState state) =>
+        state is CheckoutSagaState.AwaitingStock or CheckoutSagaState.AwaitingPayment or CheckoutSagaState.AwaitingStockCommit
+            or CheckoutSagaState.AwaitingStockRelease;
+
+    public bool NeedsRecoveryReview(int maxAttempts, DateTimeOffset cutoff)
+    {
+        return SupportsRecovery(CurrentState) &&
+               AutomaticRecoveryAttempts >= maxAttempts &&
+               (LastRecoveryAttemptAt ?? UpdatedAt) <= cutoff;
+    }
+
+    public void RecordCheckoutRetry(DateTimeOffset now, bool automatic)
+    {
+        if (automatic)
+        {
+            AutomaticRecoveryAttempts++;
+        }
+
+        LastRecoveryAttemptAt = now;
+    }
+
     public void MoveTo(
         CheckoutSagaState expectedState,
         CheckoutSagaState nextState)
@@ -64,5 +87,10 @@ public sealed class CheckoutSaga
 
         CurrentState = nextState;
         UpdatedAt = DateTimeOffset.UtcNow;
+        if (SupportsRecovery(nextState))
+        {
+            AutomaticRecoveryAttempts = 0;
+            LastRecoveryAttemptAt = null;
+        }
     }
 }

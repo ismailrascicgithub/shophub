@@ -13,6 +13,12 @@ public sealed record AddBasketItemRequest(
 public sealed record UpdateBasketItemRequest(
     int Quantity);
 
+public sealed record CheckoutBasketResponse(
+    IReadOnlyList<CheckoutBasketItemResponse> Items,
+    string? Version);
+
+public sealed record CheckoutBasketItemResponse(Guid ProductId, int Quantity);
+
 public sealed record BasketItemResponse(
     Guid Id,
     Guid ProductId,
@@ -33,7 +39,8 @@ public sealed record BasketResponse(
     decimal Subtotal,
     string Currency,
     DateTimeOffset? CreatedAt,
-    DateTimeOffset? UpdatedAt)
+    DateTimeOffset? UpdatedAt,
+    string? Version = null)
 {
     public static BasketResponse Empty()
     {
@@ -44,7 +51,7 @@ public sealed record BasketResponse(
             0,
             0,
             0m,
-            "EUR",
+            "BAM",
             null,
             null);
     }

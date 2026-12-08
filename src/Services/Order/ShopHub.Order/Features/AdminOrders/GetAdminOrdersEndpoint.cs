@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ShopHub.Common.Exceptions;
 using ShopHub.Order.Domain.Enums;
+using ShopHub.Order.Features.Checkout;
 using ShopHub.Order.Infrastructure.Persistence;
 
 namespace ShopHub.Order.Features.AdminOrders;
@@ -23,6 +25,7 @@ public static class GetAdminOrdersEndpoint
 
     private static async Task<IResult> HandleAsync(
         OrderDbContext dbContext,
+        IOptions<CheckoutRecoveryOptions> recoveryOptions,
         CancellationToken cancellationToken,
         int page = 1,
         int pageSize = 20,
@@ -42,9 +45,18 @@ public static class GetAdminOrdersEndpoint
                 "Page size must be between 1 and 100.");
         }
 
+        var options = recoveryOptions.Value;
+        var cutoff = DateTimeOffset.UtcNow - options.RetryDelay;
+        var reviewOrderIds = dbContext.StalledCheckouts(cutoff)
+            .Where(saga => saga.AutomaticRecoveryAttempts >= options.MaxAutomaticAttempts)
+            .Select(saga => saga.OrderId);
         var query = dbContext.Orders.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(status))
+        if (string.Equals(status?.Trim(), "NeedsReview", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(order => reviewOrderIds.Contains(order.Id));
+        }
+        else if (!string.IsNullOrWhiteSpace(status))
         {
             if (!Enum.TryParse<OrderStatus>(
                     status.Trim(),
@@ -77,7 +89,8 @@ public static class GetAdminOrdersEndpoint
                 order.TotalAmount,
                 order.Currency,
                 order.CreatedAt,
-                order.UpdatedAt
+                order.UpdatedAt,
+                NeedsReview = reviewOrderIds.Contains(order.Id)
             })
             .ToListAsync(cancellationToken);
 
@@ -89,7 +102,8 @@ public static class GetAdminOrdersEndpoint
                 order.TotalAmount,
                 order.Currency,
                 order.CreatedAt,
-                order.UpdatedAt))
+                order.UpdatedAt,
+                order.NeedsReview))
             .ToList();
 
         return Results.Ok(new AdminOrdersPageResponse(

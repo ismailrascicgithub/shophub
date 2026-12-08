@@ -27,6 +27,9 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AutomaticRecoveryAttempts")
+                        .HasColumnType("int");
+
                     b.Property<string>("CorrelationId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -39,6 +42,9 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset?>("LastRecoveryAttemptAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
@@ -66,6 +72,11 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BasketVersion")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
 
                     b.Property<Guid>("CheckoutId")
                         .HasColumnType("uniqueidentifier");
@@ -113,6 +124,10 @@ namespace ShopHub.Order.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("UserId", "BasketVersion")
+                        .IsUnique()
+                        .HasFilter("[BasketVersion] IS NOT NULL AND [Status] <> 'Cancelled'");
 
                     b.HasIndex("UserId", "CheckoutId")
                         .IsUnique();

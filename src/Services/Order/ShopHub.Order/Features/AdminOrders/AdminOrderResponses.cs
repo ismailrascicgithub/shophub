@@ -7,7 +7,8 @@ public sealed record AdminOrderSummaryResponse(
     decimal TotalAmount,
     string Currency,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool NeedsReview);
 
 public sealed record AdminOrderItemResponse(
     Guid ProductId,
@@ -34,7 +35,19 @@ public sealed record AdminOrderDetailsResponse(
     string? FailureReason,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<AdminOrderItemResponse> Items);
+    IReadOnlyList<AdminOrderItemResponse> Items,
+    AdminCheckoutRecoveryResponse? CheckoutRecovery)
+{
+    public AdminCheckoutRecoveryResponse? StockCommitRecovery =>
+        CheckoutRecovery?.Phase == "AwaitingStockCommit" ? CheckoutRecovery : null;
+}
+
+public sealed record AdminCheckoutRecoveryResponse(
+    string Phase,
+    int AutomaticAttempts,
+    int MaxAutomaticAttempts,
+    DateTimeOffset? LastAttemptAt,
+    bool NeedsReview);
 
 public sealed record AdminOrdersPageResponse(
     IReadOnlyList<AdminOrderSummaryResponse> Items,

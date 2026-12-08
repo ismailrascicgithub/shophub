@@ -30,6 +30,14 @@ public sealed class OrderConfiguration
         })
         .IsUnique();
 
+        builder.Property(order => order.BasketVersion)
+            .HasMaxLength(16)
+            .IsUnicode(false);
+
+        builder.HasIndex(order => new { order.UserId, order.BasketVersion })
+            .IsUnique()
+            .HasFilter("[BasketVersion] IS NOT NULL AND [Status] <> 'Cancelled'");
+
         builder.Property(order => order.Status)
             .HasConversion<string>()
             .HasMaxLength(30)

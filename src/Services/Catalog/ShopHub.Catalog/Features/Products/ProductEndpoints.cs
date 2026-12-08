@@ -32,6 +32,13 @@ public static class ProductEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .AllowAnonymous();
 
+        group.MapPost("/batch", GetProductBatch)
+            .WithName("GetProductBatch")
+            .WithSummary("Get up to 100 active products by their IDs")
+            .Produces<ProductResponse[]>()
+            .ProducesValidationProblem()
+            .AllowAnonymous();
+
         group.MapPost("/", CreateProduct)
             .WithName("CreateProduct")
             .WithSummary("Create a product")
@@ -107,6 +114,27 @@ public static class ProductEndpoints
             cancellationToken);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetProductBatch(
+        Guid[] ids,
+        CatalogDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Length is < 1 or > 100 || ids.Contains(Guid.Empty))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["ids"] = ["Supply between 1 and 100 valid product IDs."]
+            });
+        }
+
+        var products = await dbContext.Products.AsNoTracking()
+            .Where(product => product.IsActive && ids.Contains(product.Id))
+            .Select(ProductMapping.Projection)
+            .ToArrayAsync(cancellationToken);
+
+        return Results.Ok(products);
     }
 
     private static async Task<IResult> GetAdminProducts(

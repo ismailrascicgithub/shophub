@@ -407,6 +407,24 @@ Return to the standard configuration using:
 docker compose -f docker-compose.yml up -d --force-recreate
 ```
 
+### Checkout Regression Test
+
+Run the suite against a running local Docker Compose stack:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-checkout.ps1
+```
+
+The suite uses the public HTTP entry point, creates a separate test customer, and checks successful checkout, simultaneous duplicate checkout, and stock confirmation recovery. It temporarily pauses Payment and Inventory to exercise the race and recovery paths, so run it on a dedicated local stack. The recovery check takes at least two minutes. The test account is disabled afterward, and the simulated orders remain in the local databases for inspection.
+
+The recovery scenario verifies that Order publishes a retry while Inventory is paused, then checks confirmation and a single payment record after Inventory resumes. RabbitMQ can retain the original command during the pause.
+
+Add `-VerifyReview` to keep Inventory paused through the automatic retry limit and exercise the admin-only retry endpoint. Under default settings, allow about nine minutes. The admin order details show **Needs review** after three automatic retries and a final two-minute wait. A manual retry keeps the automatic limit exhausted.
+
+The successful checkout uses two products and checks that Order makes one Catalog batch request. The review scenario checks that the stalled order appears in the **Needs review** admin filter.
+
+Add `-VerifyPhaseRecovery` to verify initial stock reservation, payment reconciliation and stock release after a declined payment. The suite checks that a repeated reservation consumes one unit, repeated payment commands call the simulator once, and stock release restores the original available quantity.
+
 ## Authentication and Authorization
 
 ShopHub delegates authentication to Keycloak.

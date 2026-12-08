@@ -255,7 +255,7 @@ public sealed class CheckoutOrchestrator(
                 orderId);
     }
 
-    private static CheckoutItem[] GetItems(
+    internal static CheckoutItem[] GetItems(
         OrderEntity order)
     {
         return order.Items

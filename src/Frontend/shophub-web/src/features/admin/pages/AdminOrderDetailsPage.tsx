@@ -15,14 +15,21 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { adminApi } from '../api/adminApi';
+import type { CheckoutRecoveryPhase } from '../types/admin.types';
 import { AdminPageHeader } from '../components/AdminPageHeader';
 import { AdminQueryState } from '../components/AdminQueryState';
 
 const terminalStatuses = ['Confirmed', 'Cancelled'];
+const recoveryLabels = {
+  AwaitingStock: { phase: 'Stock reservation', action: 'Retry stock reservation' },
+  AwaitingPayment: { phase: 'Payment result', action: 'Check payment result' },
+  AwaitingStockCommit: { phase: 'Stock confirmation', action: 'Retry stock confirmation' },
+  AwaitingStockRelease: { phase: 'Stock release', action: 'Retry stock release' },
+};
 
 function formatAmount(amount: number, currency: string) {
   return new Intl.NumberFormat('en-IE', {
@@ -60,6 +67,11 @@ export function AdminOrderDetailsPage() {
     refetchOnWindowFocus: true,
   });
 
+  const retryCheckout = useMutation({
+    mutationFn: (phase: CheckoutRecoveryPhase) => adminApi.retryCheckout(orderId!, phase),
+    onSettled: () => order.refetch(),
+  });
+
   if (!orderId) {
     return (
       <Stack spacing={2}>
@@ -75,6 +87,7 @@ export function AdminOrderDetailsPage() {
   }
 
   const data = order.data;
+  const recovery = data?.checkoutRecovery;
 
   return (
     <>
@@ -95,6 +108,42 @@ export function AdminOrderDetailsPage() {
       >
         {data && (
           <Stack spacing={3}>
+            {recovery && (
+              <Alert
+                severity={recovery.needsReview ? 'warning' : 'info'}
+                action={recovery.needsReview && (
+                  <Button
+                    color="inherit"
+                    disabled={retryCheckout.isPending}
+                    onClick={() => retryCheckout.mutate(recovery.phase)}
+                  >
+                    {recoveryLabels[recovery.phase].action}
+                  </Button>
+                )}
+              >
+                <Typography sx={{ fontWeight: 600 }}>
+                  {recovery.needsReview ? 'Needs review' : 'Checkout recovery'}
+                </Typography>
+                <Typography>
+                  Phase: {recoveryLabels[recovery.phase].phase}
+                </Typography>
+                <Typography>
+                  Automatic retries: {recovery.automaticAttempts} / {recovery.maxAutomaticAttempts}
+                </Typography>
+                {recovery.lastAttemptAt && (
+                  <Typography>
+                    Last retry: {new Date(recovery.lastAttemptAt).toLocaleString()}
+                  </Typography>
+                )}
+              </Alert>
+            )}
+            {retryCheckout.isError && (
+              <Alert severity="error">{retryCheckout.error.message}</Alert>
+            )}
+            {retryCheckout.isSuccess && recovery && retryCheckout.variables === recovery.phase &&
+              !terminalStatuses.includes(data.status) && (
+              <Alert severity="success">Checkout retry queued.</Alert>
+            )}
             <Card variant="outlined">
               <CardContent>
                 <Stack spacing={2}>

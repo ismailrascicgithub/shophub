@@ -59,8 +59,9 @@ public sealed class BasketResponseService(
             responses.Length,
             responses.Count(x => !x.IsAvailable),
             responses.Sum(x => x.LineTotal ?? 0m),
-            "EUR",
+            "BAM",
             basket.CreatedAt,
-            basket.UpdatedAt);
+            basket.UpdatedAt,
+            Convert.ToHexString(basket.RowVersion));
     }
 }

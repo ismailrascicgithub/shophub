@@ -55,6 +55,9 @@ public static class ProcessPaymentHandler
 
                 break;
 
+            case "Pending":
+                logger.LogWarning("Existing payment is pending; its outcome is unknown");
+                return;
             default:
                 throw new InvalidOperationException(
                     $"Unexpected payment status '{payment.Status}'.");

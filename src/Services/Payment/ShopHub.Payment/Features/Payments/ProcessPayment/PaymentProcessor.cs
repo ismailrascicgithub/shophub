@@ -22,6 +22,7 @@ public sealed class PaymentProcessor(
             .SingleOrDefaultAsync(
                 payment => payment.OrderId == command.OrderId,
                 cancellationToken);
+        var created = false;
 
         if (payment is null)
         {
@@ -38,6 +39,7 @@ public sealed class PaymentProcessor(
             {
                 await dbContext.SaveChangesAsync(
                     cancellationToken);
+                created = true;
             }
             catch (DbUpdateException exception)
                 when (exception.InnerException is SqlException
@@ -62,7 +64,7 @@ public sealed class PaymentProcessor(
 
         EnsureSamePayment(payment, command);
 
-        if (payment.Status != PaymentStatus.Pending)
+        if (!created)
         {
             logger.LogInformation(
                 "Returning existing payment result " +

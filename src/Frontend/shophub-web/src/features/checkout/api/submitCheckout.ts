@@ -1,5 +1,6 @@
 import { ordersApi }
   from '../../orders/api/ordersApi'
+import { ApiError } from '../../../api/ApiError'
 
 import type {
   CheckoutFormValues,
@@ -13,6 +14,7 @@ import {
   readCheckoutAttempt,
   saveCheckoutAttempt,
   associateCheckoutOrder,
+  clearCheckoutAttempt,
 } from './checkoutAttempt'
 
 export async function submitCheckout(
@@ -56,10 +58,34 @@ export async function submitCheckout(
     values,
   )
 
-  const response =
-    await ordersApi.createOrder(request)
+  let orderId: string | undefined
+  try {
+    const response = await ordersApi.createOrder(request)
+    orderId = response?.id
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.problem.type === 'urn:shophub:checkout:basket-already-ordered'
+    ) {
+      const existingOrderId =
+        'orderId' in error.problem ? error.problem.orderId : undefined
+      if (typeof existingOrderId === 'string' && existingOrderId) {
+        associateCheckoutOrder(userId, existingOrderId)
+        return { orderId: existingOrderId }
+      }
+      clearCheckoutAttempt(userId)
+    } else if (
+      error instanceof ApiError &&
+      (error.status === 400 || error.status === 422)
+    ) {
+      clearCheckoutAttempt(userId)
+    }
 
-  if (!response?.id) {
+    throw error
+  }
+
+  if (!orderId) {
     throw new Error(
       'The order response did not contain an order identifier. ' +
       'Check your order history before starting another checkout.',
@@ -68,11 +94,8 @@ export async function submitCheckout(
 
   associateCheckoutOrder(
     userId,
-    response.id,
+    orderId,
   )
 
-  return {
-    ...response,
-    orderId: response.id,
-  }
+  return { orderId }
 }

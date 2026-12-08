@@ -14,7 +14,7 @@ public sealed class BasketClient(
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            "api/basket");
+            "api/basket/checkout");
 
         request.Headers.TryAddWithoutValidation(
             "Authorization",

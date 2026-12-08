@@ -24,6 +24,11 @@ public static class BasketEndpoints
             .ProducesProblem(
                 StatusCodes.Status503ServiceUnavailable);
 
+        group.MapGet("/checkout", GetCheckoutBasket)
+            .WithName("GetCheckoutBasket")
+            .WithSummary("Get basket quantities and version for checkout")
+            .Produces<CheckoutBasketResponse>();
+
         group.MapPost("/items", AddItem)
             .WithName("AddBasketItem")
             .WithSummary("Add a product to the basket")
@@ -105,6 +110,25 @@ public static class BasketEndpoints
                 cancellationToken);
 
         return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetCheckoutBasket(
+        ClaimsPrincipal principal,
+        BasketService basketService,
+        CancellationToken cancellationToken)
+    {
+        var userId = CurrentUser.GetUserId(principal);
+        if (userId is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        var basket = await basketService.GetAsync(userId, cancellationToken);
+        return Results.Ok(basket is null
+            ? new CheckoutBasketResponse([], null)
+            : new CheckoutBasketResponse(
+                basket.Items.Select(item => new CheckoutBasketItemResponse(item.ProductId, item.Quantity)).ToArray(),
+                Convert.ToHexString(basket.RowVersion)));
     }
 
     private static async Task<IResult> AddItem(

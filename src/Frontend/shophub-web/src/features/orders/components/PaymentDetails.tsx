@@ -54,7 +54,7 @@ export function PaymentDetails({
             />
 
             <Typography>
-              Amount: {formatCurrency(payment.amount)}
+              Amount: {formatCurrency(payment.amount, payment.currency)}
             </Typography>
 
             {payment.transactionReference && (

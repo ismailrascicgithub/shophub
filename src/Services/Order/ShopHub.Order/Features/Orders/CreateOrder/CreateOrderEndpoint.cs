@@ -36,14 +36,23 @@ public static class CreateOrderEndpoint
         var authorization = httpContext.Request
             .Headers.Authorization.ToString();
 
-        var order = await handler.HandleAsync(
-            userId,
-            authorization,
-            request,
-            cancellationToken);
+        try
+        {
+            var order = await handler.HandleAsync(
+                userId,
+                authorization,
+                request,
+                cancellationToken);
 
-        return Results.Created(
-            $"/api/orders/{order.Id}",
-            order);
+            return Results.Created($"/api/orders/{order.Id}", order);
+        }
+        catch (BasketAlreadyOrderedException exception)
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                type: "urn:shophub:checkout:basket-already-ordered",
+                detail: exception.Message,
+                extensions: new Dictionary<string, object?> { ["orderId"] = exception.OrderId });
+        }
     }
 }

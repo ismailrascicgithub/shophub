@@ -53,6 +53,12 @@ public sealed class CreateOrderHandler(
                 "Cannot create an order from an empty basket.");
         }
 
+        if (basket.Version is not { Length: 16 } basketVersion)
+        {
+            throw new DependencyUnavailableException(
+                "The Basket Service did not provide a valid basket version.");
+        }
+
         if (basket.Items.Count > 100)
         {
             throw new BusinessRuleException(
@@ -92,14 +98,16 @@ public sealed class CreateOrderHandler(
             userId,
             request.CheckoutId,
             shippingAddress,
-            paymentOutcome);
+            paymentOutcome,
+            basketVersion);
+
+        var products = await catalogClient.GetProductsAsync(
+            basket.Items.Select(item => item.ProductId).ToArray(),
+            cancellationToken);
 
         foreach (var basketItem in basket.Items)
         {
-            var product = await catalogClient.GetProductAsync(
-                basketItem.ProductId,
-                cancellationToken);
-
+            var product = products[basketItem.ProductId];
             order.AddItem(
                 product.Id,
                 product.Name,
@@ -131,6 +139,27 @@ public sealed class CreateOrderHandler(
                 Number: 2601 or 2627
             })
         {
+            var concurrentOrder = await FindExistingOrderAsync(
+                userId, request.CheckoutId, cancellationToken);
+
+            if (concurrentOrder is not null)
+            {
+                EnsureSameRequest(concurrentOrder, request);
+                return OrderResponse.FromEntity(concurrentOrder);
+            }
+
+            var basketOrderId = await dbContext.Orders
+                .Where(order => order.UserId == userId &&
+                                order.BasketVersion == basketVersion &&
+                                order.Status != OrderStatus.Cancelled)
+                .Select(order => (Guid?)order.Id)
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (basketOrderId is Guid existingOrderId)
+            {
+                throw new BasketAlreadyOrderedException(existingOrderId);
+            }
+
             throw new ConflictException(
                 "A concurrent checkout request was detected. " +
                 "Retry using the same checkout identifier.");

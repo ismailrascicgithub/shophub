@@ -17,6 +17,7 @@ public sealed class Order
     public string UserId { get; private set; } = string.Empty;
 
     public Guid CheckoutId { get; private set; }
+    public string? BasketVersion { get; private set; }
 
     public OrderStatus Status { get; private set; }
 
@@ -43,7 +44,8 @@ public sealed class Order
         string userId,
         Guid checkoutId,
         ShippingAddress shippingAddress,
-        PaymentOutcome requestedPaymentOutcome)
+        PaymentOutcome requestedPaymentOutcome,
+        string basketVersion)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
@@ -72,6 +74,7 @@ public sealed class Order
             Id = Guid.NewGuid(),
             UserId = userId,
             CheckoutId = checkoutId,
+            BasketVersion = basketVersion,
             ShippingAddress = shippingAddress,
             RequestedPaymentOutcome = requestedPaymentOutcome,
             Status = OrderStatus.Pending,

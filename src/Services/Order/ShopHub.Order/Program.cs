@@ -1,4 +1,4 @@
-﻿using ShopHub.Observability.Extensions;
+using ShopHub.Observability.Extensions;
 using ShopHub.Order.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
@@ -36,6 +36,17 @@ builder.Services.AddScoped<CheckoutOrchestrator>();
 builder.AddShopHubMessaging(
     MessagingParticipant.Order,
     typeof(OrderDbContext).Assembly);
+builder.Services.AddHostedService<CheckoutRecoveryService>();
+builder.Services.AddScoped<CheckoutRetry>();
+var recoveryConfiguration = builder.Configuration.GetSection(CheckoutRecoveryOptions.SectionName);
+builder.Services.AddOptions<CheckoutRecoveryOptions>()
+    .Bind(recoveryConfiguration.Exists()
+        ? recoveryConfiguration
+        : builder.Configuration.GetSection("StockCommitRecovery"))
+    .Validate(options => options.MaxAutomaticAttempts > 0 &&
+                         options.ScanInterval > TimeSpan.Zero &&
+                         options.RetryDelay > TimeSpan.Zero)
+    .ValidateOnStart();
 
 var app = builder.Build();
 

@@ -13,6 +13,7 @@ public static class AdminOrderEndpoints
 
         group.MapGetAdminOrders();
         group.MapGetAdminOrderDetails();
+        group.MapRetryStockCommit();
 
         return app;
     }
