@@ -42,10 +42,12 @@ export interface AdminStockItem {
   productId: string;
   availableQuantity: number;
   reservedQuantity: number;
+  rowVersion: string;
 }
 
 export interface UpdateStockRequest {
   availableQuantity: number;
+  rowVersion?: string;
 }
 
 export interface AdminOrderSummary {

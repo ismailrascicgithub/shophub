@@ -46,6 +46,7 @@ import { AdminQueryState }
 import type {
   AdminProduct,
   AdminStockItem,
+  UpdateStockRequest,
 } from '../types/admin.types';
 
 const stockSchema = z.object({
@@ -95,11 +96,11 @@ export function AdminInventoryPage() {
   const mutation = useMutation({
     mutationFn: ({
       productId,
-      values,
+      request,
     }: {
       productId: string;
-      values: StockForm;
-    }) => adminApi.updateStock(productId, values),
+      request: UpdateStockRequest;
+    }) => adminApi.updateStock(productId, request),
 
     retry: false,
 
@@ -175,7 +176,10 @@ export function AdminInventoryPage() {
 
     mutation.mutate({
       productId: selected.product.id,
-      values,
+      request: {
+        availableQuantity: values.availableQuantity,
+        rowVersion: selected.stock?.rowVersion,
+      },
     });
   });
 
