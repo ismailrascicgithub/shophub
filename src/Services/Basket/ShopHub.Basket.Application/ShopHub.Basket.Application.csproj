@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ShopHub.Basket.Domain/ShopHub.Basket.Domain.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj" />
+  </ItemGroup>
+</Project>

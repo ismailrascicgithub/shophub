@@ -1,9 +1,14 @@
-import { useRef, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import {
   Alert,
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   Paper,
   Stack,
@@ -42,7 +47,7 @@ import {
 import { submitCheckout }
   from '../api/submitCheckout'
 
-import { readCheckoutAttempt }
+import { clearCheckoutAttempt, readCheckoutAttempt }
   from '../api/checkoutAttempt'
 
 import { ShippingAddressForm }
@@ -69,6 +74,7 @@ export function CheckoutPage() {
   const queryClient = useQueryClient()
 
   const submissionLock = useRef(false)
+  const [startNewOpen, setStartNewOpen] = useState(false)
 
   const userId = auth.user?.id ?? ''
 
@@ -214,18 +220,27 @@ export function CheckoutPage() {
         Checkout
       </Typography>
 
-      {existingAttempt && (
+      {existingAttempt && !isBusy && !mutation.isSuccess && (
         <Alert
           severity="warning"
           action={
-            <Button
-              component={RouterLink}
-              to="/orders"
-              color="inherit"
-              size="small"
-            >
-              View orders
-            </Button>
+            <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
+              <Button
+                component={RouterLink}
+                to={existingAttempt.orderId ? `/orders/${existingAttempt.orderId}` : '/orders'}
+                color="inherit"
+                size="small"
+              >
+                {existingAttempt.orderId ? 'View order' : 'View orders'}
+              </Button>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => setStartNewOpen(true)}
+              >
+                Start new checkout
+              </Button>
+            </Stack>
           }
         >
           A previous checkout attempt exists.
@@ -233,6 +248,28 @@ export function CheckoutPage() {
           Check your orders if the result is uncertain.
         </Alert>
       )}
+
+      <Dialog open={startNewOpen} onClose={() => setStartNewOpen(false)}>
+        <DialogTitle>Start a new checkout?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Check My orders first if the previous result is uncertain.
+            Any order already placed will remain in your order history.
+            Your next checkout will use the current basket.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setStartNewOpen(false)}>Keep previous attempt</Button>
+          <Button onClick={() => {
+            clearCheckoutAttempt(userId)
+            mutation.reset()
+            setStartNewOpen(false)
+            void basketQuery.refetch()
+          }}>
+            Start new checkout
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {mutation.isError && (
         <ErrorState error={mutation.error} />

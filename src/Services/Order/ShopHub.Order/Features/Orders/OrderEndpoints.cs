@@ -20,7 +20,8 @@ public static class OrderEndpoints
     {
         var group = app.MapGroup("/api/orders")
             .WithTags("Orders")
-            .RequireAuthorization(ShopHubPolicies.Customer);
+            .RequireAuthorization(ShopHubPolicies.Customer)
+            .AddEndpointFilter<OrderErrorFilter>();
 
         group.MapCreateOrder();
         group.MapGetOrders();

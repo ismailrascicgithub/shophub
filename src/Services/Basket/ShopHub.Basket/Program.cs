@@ -1,10 +1,10 @@
 ﻿using ShopHub.Basket.Features.Baskets;
 using ShopHub.Basket.Infrastructure.Catalog;
+using ShopHub.Basket.Infrastructure.Messaging;
 using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Observability.Extensions;
-using ShopHub.Persistence.Extensions;
 using ShopHub.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,8 +20,7 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<BasketDbContext>(
-    enableRetryOnFailure: false); ;
+builder.AddBasketPersistence();
 
 builder.AddShopHubAuthentication();
 
@@ -35,7 +34,7 @@ builder.Services.AddScoped<BasketResponseService>();
 
 builder.AddShopHubMessaging(
     MessagingParticipant.Basket,
-    typeof(BasketDbContext).Assembly);
+    typeof(OrderConfirmedHandler).Assembly);
 
 var app = builder.Build();
 

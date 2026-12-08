@@ -95,6 +95,7 @@ export function AdminOrdersPage() {
           }}
         >
           <MenuItem value="">All statuses</MenuItem>
+          <MenuItem value="NeedsReview">Needs review</MenuItem>
 
           {statuses.map((value) => (
             <MenuItem key={value} value={value}>
@@ -139,11 +140,10 @@ export function AdminOrdersPage() {
                     </TableCell>
 
                     <TableCell>
-                      <Chip
-                        label={order.status}
-                        color={statusColor(order.status)}
-                        size="small"
-                      />
+                      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                        <Chip label={order.status} color={statusColor(order.status)} size="small" />
+                        {order.needsReview && <Chip label="Needs review" color="warning" size="small" />}
+                      </Stack>
                     </TableCell>
 
                     <TableCell align="right">

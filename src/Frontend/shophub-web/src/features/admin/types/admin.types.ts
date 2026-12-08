@@ -42,10 +42,12 @@ export interface AdminStockItem {
   productId: string;
   availableQuantity: number;
   reservedQuantity: number;
+  rowVersion: string;
 }
 
 export interface UpdateStockRequest {
   availableQuantity: number;
+  rowVersion?: string;
 }
 
 export interface AdminOrderSummary {
@@ -56,6 +58,7 @@ export interface AdminOrderSummary {
   currency: string;
   createdAt: string;
   updatedAt: string;
+  needsReview: boolean;
 }
 
 export interface AdminShippingAddress {
@@ -75,8 +78,17 @@ export interface AdminOrderItem {
   totalPrice: number;
 }
 
+export type CheckoutRecoveryPhase = 'AwaitingStock' | 'AwaitingPayment' | 'AwaitingStockCommit' | 'AwaitingStockRelease';
+
 export interface AdminOrderDetails extends AdminOrderSummary {
   shippingAddress: AdminShippingAddress;
   failureReason: string | null;
   items: AdminOrderItem[];
+  checkoutRecovery: {
+    phase: CheckoutRecoveryPhase;
+    automaticAttempts: number;
+    maxAutomaticAttempts: number;
+    lastAttemptAt: string | null;
+    needsReview: boolean;
+  } | null;
 }

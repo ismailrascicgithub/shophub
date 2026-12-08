@@ -1,9 +1,7 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Exceptions;
 using ShopHub.Payment.Features.Payments.Shared;
-using ShopHub.Payment.Infrastructure.Persistence;
 
 namespace ShopHub.Payment.Features.Payments.GetPayment;
 
@@ -26,7 +24,7 @@ public static class GetPaymentEndpoint
     private static async Task<IResult> HandleAsync(
         Guid orderId,
         ClaimsPrincipal principal,
-        PaymentDbContext dbContext,
+        GetPaymentQuery query,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetRequiredUserId();
@@ -34,12 +32,7 @@ public static class GetPaymentEndpoint
         var isAdmin = principal.IsInRole(
             ShopHubRoles.Admin);
 
-        var payment = await dbContext.Payments
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                payment => payment.OrderId == orderId &&
-                    (isAdmin || payment.UserId == userId),
-                cancellationToken);
+        var payment = await query.FindAsync(orderId, userId, isAdmin, cancellationToken);
 
         if (payment is null)
         {
@@ -48,7 +41,6 @@ public static class GetPaymentEndpoint
                 orderId);
         }
 
-        return Results.Ok(
-            PaymentResponse.FromEntity(payment));
+        return Results.Ok(payment);
     }
 }

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ShopHub.Identity.Domain/ShopHub.Identity.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -27,7 +27,7 @@ const configuration = environmentSchema.parse({
 
   storeCurrency:
     import.meta.env.VITE_STORE_CURRENCY ||
-    'EUR',
+    'BAM',
 })
 
 export const environment = Object.freeze({

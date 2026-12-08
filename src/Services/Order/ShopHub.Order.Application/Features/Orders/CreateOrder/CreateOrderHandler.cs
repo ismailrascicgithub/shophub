@@ -1,0 +1,187 @@
+using Microsoft.Extensions.Logging;
+using ShopHub.Order.Application;
+using ShopHub.Order.Domain;
+
+using ShopHub.Contracts.Checkout.V1;
+using ShopHub.Order.Domain.Enums;
+using ShopHub.Order.Domain.ValueObjects;
+using ShopHub.Order.Features.Orders.Shared;
+using ShopHub.Order.Application.Clients;
+using OrderEntity = ShopHub.Order.Domain.Entities.Order;
+
+namespace ShopHub.Order.Features.Orders.CreateOrder;
+
+public sealed class CreateOrderHandler(
+    IOrderUnitOfWork unitOfWork,
+    IBasketClient basketClient,
+    ICatalogClient catalogClient,
+    ILogger<CreateOrderHandler> logger)
+{
+    public async Task<OrderResponse> HandleAsync(
+        string userId,
+        string authorization,
+        CreateOrderRequest request,
+        string? correlationId,
+        CancellationToken cancellationToken)
+    {
+        CreateOrderValidator.Validate(request);
+
+        var existingOrder = await unitOfWork.FindByCheckoutIdAsync(
+            userId,
+            request.CheckoutId,
+            cancellationToken);
+
+        if (existingOrder is not null)
+        {
+            EnsureSameRequest(existingOrder, request);
+
+            return OrderResponse.FromEntity(existingOrder);
+        }
+
+        var basket = await basketClient.GetBasketAsync(
+            authorization,
+            cancellationToken);
+
+        if (basket.Items.Count == 0)
+        {
+            throw new OrderRuleException(
+                "Cannot create an order from an empty basket.");
+        }
+
+        if (basket.Version is not { Length: 16 } basketVersion)
+        {
+            throw new OrderDependencyException(
+                "The Basket Service did not provide a valid basket version.");
+        }
+
+        if (basket.Items.Count > 100)
+        {
+            throw new OrderRuleException(
+                "An order cannot contain more than 100 products.");
+        }
+
+        if (basket.Items.Any(item =>
+                item.ProductId == Guid.Empty ||
+                item.Quantity <= 0))
+        {
+            throw new OrderRuleException(
+                "The basket contains invalid items.");
+        }
+
+        if (basket.Items.Select(item => item.ProductId)
+                .Distinct().Count() != basket.Items.Count)
+        {
+            throw new OrderRuleException(
+                "The basket contains duplicate products.");
+        }
+
+        var address = request.ShippingAddress!;
+
+        var shippingAddress = new ShippingAddress(
+            address.FullName!,
+            address.Street!,
+            address.City!,
+            address.PostalCode!,
+            address.Country!,
+            address.PhoneNumber!);
+
+        var paymentOutcome = Enum.Parse<PaymentOutcome>(
+            request.PaymentOutcome!,
+            ignoreCase: true);
+
+        var order = OrderEntity.Create(
+            userId,
+            request.CheckoutId,
+            shippingAddress,
+            paymentOutcome,
+            basketVersion);
+
+        var products = await catalogClient.GetProductsAsync(
+            basket.Items.Select(item => item.ProductId).ToArray(),
+            cancellationToken);
+
+        foreach (var basketItem in basket.Items)
+        {
+            var product = products[basketItem.ProductId];
+            order.AddItem(
+                product.Id,
+                product.Name,
+                product.Price,
+                basketItem.Quantity);
+        }
+
+        order.EnsureReadyForCheckout();
+
+        unitOfWork.AddOrder(order);
+
+        correlationId ??= Guid.NewGuid().ToString("N");
+
+        await unitOfWork.PublishAsync(
+            new OrderCreated(
+                order.Id,
+                correlationId));
+
+        try
+        {
+            await unitOfWork.SaveAsync(
+                cancellationToken);
+        }
+        catch (OrderWriteConflictException)
+        {
+            var concurrentOrder = await unitOfWork.FindByCheckoutIdAsync(
+                userId, request.CheckoutId, cancellationToken);
+
+            if (concurrentOrder is not null)
+            {
+                EnsureSameRequest(concurrentOrder, request);
+                return OrderResponse.FromEntity(concurrentOrder);
+            }
+
+            var basketOrderId = await unitOfWork.FindActiveBasketOrderAsync(
+                userId, basketVersion, cancellationToken);
+
+            if (basketOrderId is Guid existingOrderId)
+            {
+                throw new BasketAlreadyOrderedException(existingOrderId);
+            }
+
+            throw new OrderConflictException(
+                "A concurrent checkout request was detected. " +
+                "Retry using the same checkout identifier.");
+        }
+
+        logger.LogInformation(
+            "Order {OrderId} created with {ItemCount} items " +
+            "and total {TotalAmount} {Currency}",
+            order.Id,
+            order.Items.Count,
+            order.TotalAmount,
+            order.Currency);
+
+        return OrderResponse.FromEntity(order);
+    }
+
+    private static void EnsureSameRequest(
+        OrderEntity order,
+        CreateOrderRequest request)
+    {
+        var address = request.ShippingAddress!;
+
+        var paymentOutcome = Enum.Parse<PaymentOutcome>(
+            request.PaymentOutcome!,
+            ignoreCase: true);
+
+        if (order.RequestedPaymentOutcome != paymentOutcome ||
+            order.ShippingAddress.FullName != address.FullName!.Trim() ||
+            order.ShippingAddress.Street != address.Street!.Trim() ||
+            order.ShippingAddress.City != address.City!.Trim() ||
+            order.ShippingAddress.PostalCode != address.PostalCode!.Trim() ||
+            order.ShippingAddress.Country != address.Country!.Trim() ||
+            order.ShippingAddress.PhoneNumber != address.PhoneNumber!.Trim())
+        {
+            throw new OrderConflictException(
+                "The checkout identifier has already been " +
+                "used with different request data.");
+        }
+    }
+}

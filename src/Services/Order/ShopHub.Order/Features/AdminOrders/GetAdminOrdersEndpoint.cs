@@ -1,7 +1,4 @@
-using Microsoft.EntityFrameworkCore;
-using ShopHub.Common.Exceptions;
-using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Infrastructure.Persistence;
+using ShopHub.Order.Application;
 
 namespace ShopHub.Order.Features.AdminOrders;
 
@@ -22,80 +19,12 @@ public static class GetAdminOrdersEndpoint
     }
 
     private static async Task<IResult> HandleAsync(
-        OrderDbContext dbContext,
+        OrderQueries queries,
         CancellationToken cancellationToken,
         int page = 1,
         int pageSize = 20,
         string? status = null)
     {
-        if (page is < 1 or > 100_000)
-        {
-            throw new RequestValidationException(
-                "page",
-                "Page must be between 1 and 100000.");
-        }
-
-        if (pageSize is < 1 or > 100)
-        {
-            throw new RequestValidationException(
-                "pageSize",
-                "Page size must be between 1 and 100.");
-        }
-
-        var query = dbContext.Orders.AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            if (!Enum.TryParse<OrderStatus>(
-                    status.Trim(),
-                    ignoreCase: true,
-                    out var parsedStatus) ||
-                !Enum.IsDefined(parsedStatus))
-            {
-                throw new RequestValidationException(
-                    "status",
-                    "Invalid order status.");
-            }
-
-            query = query.Where(
-                order => order.Status == parsedStatus);
-        }
-
-        var totalCount = await query.CountAsync(
-            cancellationToken);
-
-        var orders = await query
-            .OrderByDescending(order => order.CreatedAt)
-            .ThenByDescending(order => order.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(order => new
-            {
-                order.Id,
-                order.UserId,
-                order.Status,
-                order.TotalAmount,
-                order.Currency,
-                order.CreatedAt,
-                order.UpdatedAt
-            })
-            .ToListAsync(cancellationToken);
-
-        var items = orders
-            .Select(order => new AdminOrderSummaryResponse(
-                order.Id,
-                order.UserId,
-                order.Status.ToString(),
-                order.TotalAmount,
-                order.Currency,
-                order.CreatedAt,
-                order.UpdatedAt))
-            .ToList();
-
-        return Results.Ok(new AdminOrdersPageResponse(
-            items,
-            page,
-            pageSize,
-            totalCount));
+        return Results.Ok(await queries.ListAdminAsync(page, pageSize, status, cancellationToken));
     }
 }

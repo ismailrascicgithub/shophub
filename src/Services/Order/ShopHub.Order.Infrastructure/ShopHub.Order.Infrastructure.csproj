@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ShopHub.Order.Application/ShopHub.Order.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Messaging/ShopHub.Messaging.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
+  </ItemGroup>
+</Project>

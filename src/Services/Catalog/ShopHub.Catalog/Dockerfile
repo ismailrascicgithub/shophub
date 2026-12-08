@@ -11,12 +11,15 @@ COPY src/BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj src/BuildingBlocks/
 COPY src/BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj src/BuildingBlocks/ShopHub.Persistence/
 
 COPY src/Services/Catalog/ShopHub.Catalog/ShopHub.Catalog.csproj src/Services/Catalog/ShopHub.Catalog/
+COPY src/Services/Catalog/ShopHub.Catalog.Domain/ShopHub.Catalog.Domain.csproj src/Services/Catalog/ShopHub.Catalog.Domain/
+COPY src/Services/Catalog/ShopHub.Catalog.Application/ShopHub.Catalog.Application.csproj src/Services/Catalog/ShopHub.Catalog.Application/
+COPY src/Services/Catalog/ShopHub.Catalog.Infrastructure/ShopHub.Catalog.Infrastructure.csproj src/Services/Catalog/ShopHub.Catalog.Infrastructure/
 
 COPY src/BuildingBlocks/ShopHub.Observability/ShopHub.Observability.csproj src/BuildingBlocks/ShopHub.Observability/
 RUN dotnet restore src/Services/Catalog/ShopHub.Catalog/ShopHub.Catalog.csproj
 
 COPY src/BuildingBlocks/ src/BuildingBlocks/
-COPY src/Services/Catalog/ShopHub.Catalog/ src/Services/Catalog/ShopHub.Catalog/
+COPY src/Services/Catalog/ src/Services/Catalog/
 
 RUN dotnet publish src/Services/Catalog/ShopHub.Catalog/ShopHub.Catalog.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 

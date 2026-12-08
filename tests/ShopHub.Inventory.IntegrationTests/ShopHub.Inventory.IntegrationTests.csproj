@@ -15,6 +15,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Services\Inventory\ShopHub.Inventory\ShopHub.Inventory.csproj" />
+    <ProjectReference Include="../../src/Services/Inventory/ShopHub.Inventory.Infrastructure/ShopHub.Inventory.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

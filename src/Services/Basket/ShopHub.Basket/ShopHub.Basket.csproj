@@ -3,9 +3,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
-    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
+    <ProjectReference Include="../ShopHub.Basket.Application/ShopHub.Basket.Application.csproj" />
+    <ProjectReference Include="../ShopHub.Basket.Infrastructure/ShopHub.Basket.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Observability\ShopHub.Observability.csproj" />
-    <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Contracts\ShopHub.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Messaging\ShopHub.Messaging.csproj" />
   </ItemGroup>
 

@@ -20,6 +20,7 @@ public static class ProfileEndpoints
     {
         var group = app.MapGroup("/api/identity")
             .WithTags("Identity")
+            .AddEndpointFilter<ProfileErrorFilter>()
             .RequireAuthorization(
                 ShopHubPolicies.Customer);
 

@@ -2,7 +2,6 @@
 using ShopHub.Catalog.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
-using ShopHub.Persistence.Extensions;
 
 using ShopHub.Catalog.Features.Categories;
 using ShopHub.Catalog.Features.Products;
@@ -19,7 +18,9 @@ builder.AddServiceDefaults();
 
 builder.AddShopHubCorrelation();
 
-builder.AddSqlServerPersistence<CatalogDbContext>();
+builder.AddCatalogPersistence();
+builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<CategoryService>();
 
 builder.AddShopHubAuthentication();
 

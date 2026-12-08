@@ -6,6 +6,7 @@ import type {
   AdminStockItem,
   AdminOrderSummary,
   AdminOrderDetails,
+  CheckoutRecoveryPhase,
   CategoryRequest,
   ProductRequest,
   UpdateStockRequest,
@@ -177,4 +178,7 @@ export const adminApi = {
     apiClient.get<AdminOrderDetails>(
       `/api/admin/orders/${id}`,
     ),
+
+  retryCheckout: (id: string, phase: CheckoutRecoveryPhase) =>
+    apiClient.post<void>(`/api/admin/orders/${id}/retry-checkout/${phase}`, undefined),
 };

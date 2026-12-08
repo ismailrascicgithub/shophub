@@ -40,7 +40,7 @@ import type {
 } from '../types/admin.types';
 
 const productSchema = z.object({
-  categoryId: z.string().uuid(),
+  categoryId: z.guid(),
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(2000),
   sku: z.string().trim().min(1).max(50),

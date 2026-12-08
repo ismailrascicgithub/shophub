@@ -3,7 +3,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/ShopHub.Common/ShopHub.Common.csproj" />
-    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
+    <ProjectReference Include="../ShopHub.Catalog.Application/ShopHub.Catalog.Application.csproj" />
+    <ProjectReference Include="../ShopHub.Catalog.Infrastructure/ShopHub.Catalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShopHub.Observability\ShopHub.Observability.csproj" />
   </ItemGroup>
 

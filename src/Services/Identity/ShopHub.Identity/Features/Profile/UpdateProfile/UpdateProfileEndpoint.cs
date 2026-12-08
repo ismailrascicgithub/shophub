@@ -1,8 +1,5 @@
 using System.Security.Claims;
 using ShopHub.Identity.Features.Profile.Shared;
-using ShopHub.Identity.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using ShopHub.Common.Exceptions;
 
 namespace ShopHub.Identity.Features.Profile.UpdateProfile;
 
@@ -30,30 +27,14 @@ public static class UpdateProfileEndpoint
         UpdateProfileRequest request,
         ClaimsPrincipal principal,
         UserProfileService profileService,
-        IdentityDbContext dbContext,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
-        UpdateProfileValidator.Validate(request);
-
         var profile =
-            await profileService.GetOrCreateAsync(
-                principal,
+            await profileService.UpdateAsync(
+                principal.ToProfileIdentity(),
+                request,
                 cancellationToken);
-
-        profile.UpdatePhoneNumber(
-            request.PhoneNumber);
-
-        try
-        {
-            await dbContext.SaveChangesAsync(
-                cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ConflictException(
-                "The user profile was modified concurrently. Retry the request.");
-        }
 
         var logger =
             loggerFactory.CreateLogger(

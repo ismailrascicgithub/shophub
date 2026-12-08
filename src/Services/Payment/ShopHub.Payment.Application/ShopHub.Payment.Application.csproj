@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <ProjectReference Include="../ShopHub.Payment.Domain/ShopHub.Payment.Domain.csproj" />
+  </ItemGroup>
+</Project>

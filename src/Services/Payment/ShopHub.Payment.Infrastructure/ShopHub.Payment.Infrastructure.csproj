@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="WolverineFx" />
+    <ProjectReference Include="../ShopHub.Payment.Application/ShopHub.Payment.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Contracts/ShopHub.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/ShopHub.Persistence/ShopHub.Persistence.csproj" />
+  </ItemGroup>
+</Project>

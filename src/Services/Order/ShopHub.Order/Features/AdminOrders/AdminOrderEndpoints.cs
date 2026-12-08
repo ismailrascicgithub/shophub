@@ -9,10 +9,12 @@ public static class AdminOrderEndpoints
     {
         var group = app.MapGroup("/api/admin/orders")
             .WithTags("Admin Orders")
-            .RequireAuthorization(ShopHubPolicies.Admin);
+            .RequireAuthorization(ShopHubPolicies.Admin)
+            .AddEndpointFilter<OrderErrorFilter>();
 
         group.MapGetAdminOrders();
         group.MapGetAdminOrderDetails();
+        group.MapRetryStockCommit();
 
         return app;
     }
