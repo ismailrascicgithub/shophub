@@ -47,7 +47,8 @@ public sealed record AdminCheckoutRecoveryResponse(
     int AutomaticAttempts,
     int MaxAutomaticAttempts,
     DateTimeOffset? LastAttemptAt,
-    bool NeedsReview);
+    bool NeedsReview,
+    bool PaymentCancellationRequested);
 
 public sealed record AdminOrdersPageResponse(
     IReadOnlyList<AdminOrderSummaryResponse> Items,

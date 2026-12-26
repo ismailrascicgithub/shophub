@@ -11,6 +11,10 @@ internal sealed class CatalogUnitOfWork(CatalogDbContext dbContext) : ICatalogUn
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("Product changed", "Reload the product before editing it again.");
+        }
         catch (DbUpdateException exception) when (DatabaseErrors.IsUniqueConstraintViolation(exception))
         {
             throw new CatalogPersistenceConflictException(true, exception);

@@ -49,6 +49,11 @@ public static class CreateOrderEndpoint
 
             return Results.Created($"/api/orders/{order.Id}", order);
         }
+        catch (CheckoutChangedException exception)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict,
+                type: "urn:shophub:checkout:items-changed", detail: exception.Message);
+        }
         catch (BasketAlreadyOrderedException exception)
         {
             return Results.Problem(

@@ -15,7 +15,8 @@ public sealed class CheckoutRetry(
         Guid orderId,
         string? administratorId,
         CancellationToken cancellationToken,
-        CheckoutSagaState? expectedPhase = null)
+        CheckoutSagaState? expectedPhase = null,
+        bool cancel = false)
     {
         var now = DateTimeOffset.UtcNow;
         var cutoff = now - options.RetryDelay;
@@ -32,6 +33,23 @@ public sealed class CheckoutRetry(
         if (automatic ? needsReview : !needsReview)
         {
             return false;
+        }
+
+        if (cancel && (automatic || saga.CurrentState == CheckoutSagaState.AwaitingStockCommit))
+            return false;
+
+        if (cancel && saga.CurrentState == CheckoutSagaState.AwaitingStock)
+        {
+            var pending = await unitOfWork.LoadOrderAsync(orderId, cancellationToken);
+            if (pending is null || pending.Status != OrderStatus.Pending)
+                return false;
+
+            const string reason = "Cancelled by administrator before payment.";
+            pending.CancelBeforeReservation(reason);
+            saga.MoveTo(CheckoutSagaState.AwaitingStock, CheckoutSagaState.Cancelled);
+            await unitOfWork.PublishAsync(new ReleaseStock(orderId, saga.CorrelationId, IfReserved: true));
+            await unitOfWork.PublishAsync(new OrderCancelled(orderId, reason, saga.CorrelationId));
+            return await SaveAsync(cancellationToken);
         }
 
         var order = await unitOfWork.GetOrderSnapshotAsync(orderId, cancellationToken);
@@ -52,28 +70,38 @@ public sealed class CheckoutRetry(
                 operation = "stock release";
                 break;
             case CheckoutSagaState.AwaitingPayment when order.Status == OrderStatus.PaymentProcessing:
+                if (cancel)
+                    saga.RequestPaymentCancellation();
                 await unitOfWork.PublishAsync(new ProcessPayment(orderId, order.UserId,
                     order.TotalAmount, order.Currency,
-                    order.RequestedPaymentOutcome == PaymentOutcome.Failure, correlationId));
-                operation = "payment reconciliation";
+                    order.RequestedPaymentOutcome == PaymentOutcome.Failure, correlationId,
+                    saga.PaymentCancellationRequested));
+                operation = saga.PaymentCancellationRequested ? "payment cancellation" : "payment reconciliation";
                 break;
             default:
                 return false;
         }
 
         saga.RecordCheckoutRetry(now, automatic);
-        try
-        {
-            await unitOfWork.SaveAsync(cancellationToken);
-        }
-        catch (OrderConcurrencyException)
-        {
+        if (!await SaveAsync(cancellationToken))
             return false;
-        }
 
         logger.LogWarning(
             "Retried {Operation} for order {OrderId} with correlation {CorrelationId}. Automatic attempts: {AttemptCount}. Administrator: {AdministratorId}",
             operation, orderId, saga.CorrelationId, saga.AutomaticRecoveryAttempts, administratorId);
         return true;
+    }
+
+    private async Task<bool> SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveAsync(cancellationToken);
+            return true;
+        }
+        catch (OrderConcurrencyException)
+        {
+            return false;
+        }
     }
 }

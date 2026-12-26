@@ -1,5 +1,6 @@
 import { ordersApi }
   from '../../orders/api/ordersApi'
+import type { CreateOrderRequest } from '../../orders/types/order.types'
 import { ApiError } from '../../../api/ApiError'
 
 import type {
@@ -20,18 +21,20 @@ import {
 export async function submitCheckout(
   userId: string,
   values: CheckoutFormValues,
+  expectedItems: CreateOrderRequest['expectedItems'],
 ) {
+  const existingAttempt = readCheckoutAttempt(userId)
+  const snapshot = existingAttempt?.expectedItems ?? expectedItems
+
   const draftRequest = mapCheckoutRequest(
     '',
     values,
+    snapshot,
   )
 
   const fingerprint = await createFingerprint(
     JSON.stringify(draftRequest),
   )
-
-  const existingAttempt =
-    readCheckoutAttempt(userId)
 
   if (
     existingAttempt &&
@@ -51,11 +54,13 @@ export async function submitCheckout(
   saveCheckoutAttempt(userId, {
     checkoutId,
     fingerprint,
+    expectedItems: snapshot,
   })
 
   const request = mapCheckoutRequest(
     checkoutId,
     values,
+    snapshot,
   )
 
   let orderId: string | undefined
@@ -77,7 +82,7 @@ export async function submitCheckout(
       clearCheckoutAttempt(userId)
     } else if (
       error instanceof ApiError &&
-      (error.status === 400 || error.status === 422)
+      (error.status === 400 || error.status === 422 || error.problem.type === 'urn:shophub:checkout:items-changed')
     ) {
       clearCheckoutAttempt(userId)
     }

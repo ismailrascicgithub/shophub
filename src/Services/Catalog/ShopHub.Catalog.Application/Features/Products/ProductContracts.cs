@@ -16,7 +16,8 @@ public sealed record UpdateProductRequest(
     string Sku,
     decimal Price,
     string? ImageUrl,
-    bool IsActive);
+    bool IsActive,
+    string RowVersion);
 
 public sealed record ProductResponse(
     Guid Id,
@@ -29,4 +30,5 @@ public sealed record ProductResponse(
     string? ImageUrl,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string RowVersion);

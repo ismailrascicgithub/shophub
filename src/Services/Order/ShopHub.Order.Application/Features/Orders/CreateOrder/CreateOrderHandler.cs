@@ -100,9 +100,17 @@ public sealed class CreateOrderHandler(
             basket.Items.Select(item => item.ProductId).ToArray(),
             cancellationToken);
 
+        var expected = request.ExpectedItems!.ToDictionary(i => i.ProductId);
+        if (expected.Count != basket.Items.Count)
+            throw new CheckoutChangedException();
+
         foreach (var basketItem in basket.Items)
         {
             var product = products[basketItem.ProductId];
+            if (!expected.TryGetValue(basketItem.ProductId, out var line) ||
+                line.Quantity != basketItem.Quantity || line.UnitPrice != product.Price)
+                throw new CheckoutChangedException();
+
             order.AddItem(
                 product.Id,
                 product.Name,
@@ -171,7 +179,11 @@ public sealed class CreateOrderHandler(
             request.PaymentOutcome!,
             ignoreCase: true);
 
-        if (order.RequestedPaymentOutcome != paymentOutcome ||
+        var expected = request.ExpectedItems!.ToDictionary(i => i.ProductId);
+        if (order.Items.Count != expected.Count ||
+            order.Items.Any(i => !expected.TryGetValue(i.ProductId, out var line) ||
+                i.Quantity != line.Quantity || i.UnitPrice != line.UnitPrice) ||
+            order.RequestedPaymentOutcome != paymentOutcome ||
             order.ShippingAddress.FullName != address.FullName!.Trim() ||
             order.ShippingAddress.Street != address.Street!.Trim() ||
             order.ShippingAddress.City != address.City!.Trim() ||

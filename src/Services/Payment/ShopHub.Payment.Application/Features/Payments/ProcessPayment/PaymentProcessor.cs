@@ -39,7 +39,9 @@ public sealed class PaymentProcessor(
             return PaymentResponse.FromEntity(payment);
         }
 
-        var result = await ResolveAsync(payment, created, cancellationToken);
+        var result = command.CancelRequested
+            ? await CallAsync(payment.Id, token => paymentProvider.CancelAsync(payment.Id, token, byAdministrator: true), cancellationToken)
+            : await ResolveAsync(payment, created, cancellationToken);
         if (result.Status is not (PaymentProviderStatus.Succeeded or PaymentProviderStatus.Failed))
         {
             return PaymentResponse.FromEntity(payment);

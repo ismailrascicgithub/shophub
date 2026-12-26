@@ -124,6 +124,7 @@ ShopHub/
 ├── tests/
 │   ├── ShopHub.UnitTests/
 │   ├── ShopHub.Basket.IntegrationTests/
+│   ├── ShopHub.Catalog.IntegrationTests/
 │   ├── ShopHub.Inventory.IntegrationTests/
 │   ├── ShopHub.Payment.IntegrationTests/
 │   └── ShopHub.Checkout.EndToEndTests/
@@ -197,6 +198,23 @@ Narudžbe čuvaju historijske podatke o proizvodima i cijenama. Kod neuspješnog
 - **Automatic recovery:** ponovno slanje komandi u fazama `AwaitingStock`, `AwaitingPayment`, `AwaitingStockCommit` i `AwaitingStockRelease`.
 - Ako `StockReserved` stigne nakon otkazivanja, Order šalje `ReleaseStock` bez promjene stanja narudžbe. Inventory oslobađa rezervaciju samo jednom. Duplikati tokom plaćanja ili nakon potvrde narudžbe ne pokreću oslobađanje.
 - **Manual recovery:** administrator može pokrenuti dozvoljeni retry nakon iscrpljivanja automatskih pokušaja i prelaska u prikaz *Needs review*.
+
+### Provjera cijena i izmjena proizvoda
+
+Uz `POST /api/orders` klijent šalje `expectedItems` sa poljima `productId`, `quantity` i `unitPrice` za svaku prikazanu stavku. Order poredi prikaz s korpom i aktuelnim cijenama iz kataloga. U slučaju neslaganja vraća HTTP 409 (`urn:shophub:checkout:items-changed`). Kupac pregleda osvježene iznose i ponovo potvrđuje kupovinu. Ponovljeni zahtjev sa istim checkout identifikatorom koristi originalni prikaz stavki.
+
+Catalog vraća `rowVersion` u heksadecimalnom obliku. Klijent šalje tu vrijednost u tijelu PUT zahtjeva i kao parametar `?rowVersion=...` pri deaktiviranju proizvoda. Nakon HTTP 409 treba ponovo otvoriti proizvod i pregledati izmjene.
+
+### Otkazivanje iz Needs review
+
+Administrator šalje `POST /api/admin/orders/{id}/cancel?phase={phase}`. Order provjerava da faza i dalje odgovara prikazu i da je narudžba u stanju *Needs review*. HTTP 202 označava prihvaćen zahtjev. Konačan status je vidljiv u detaljima narudžbe.
+
+- `AwaitingStock` otkazuje narudžbu i oslobađa eventualnu rezervaciju.
+- `AwaitingPayment` trajno bilježi zahtjev za otkazivanje. Potvrđena naplata nastavlja checkout, a potvrđeno otkazivanje pokreće oslobađanje zaliha.
+- `AwaitingStockRelease` već je u postupku otkazivanja. Administrator može ponoviti oslobađanje.
+- `AwaitingStockCommit` znači da je naplata uspjela. Otkazivanje je blokirano jer povrat novca nije implementiran.
+
+Prije pokretanja ažuriraj servise i frontend zajedno. Catalog i Order imaju nove migracije `ProductRowVersion` i `PaymentCancellationRequested`.
 
 ### Oporavak prekinutog plaćanja
 
@@ -302,6 +320,7 @@ $sqlPort = ((Get-Content .env | Where-Object { $_ -match '^SQL_SERVER_PORT=' }) 
 $env:SHOPHUB_INVENTORY_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=InventoryTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_BASKET_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=BasketTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_PAYMENT_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=PaymentTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_CATALOG_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=CatalogTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 dotnet test ShopHub.slnx -c Release
 ```
 
@@ -350,6 +369,7 @@ Base URL: `http://localhost:5000`. Svi poslovni API zahtjevi prolaze kroz Gatewa
 | Inventory | `GET /api/inventory/availability/{productId}` | Public |
 | Order | `GET, POST /api/orders`, `GET /api/orders/{id}` | Customer |
 | Order | `GET /api/admin/orders`, `GET /api/admin/orders/{id}` | Admin |
+| Order | `POST /api/admin/orders/{id}/cancel?phase={phase}` | Admin |
 | Order | `POST /api/admin/orders/{id}/retry-checkout/{phase}`, `POST /api/admin/orders/{id}/retry-stock-commit` | Admin |
 | Payment | `GET /api/payments/order/{orderId}` | Owner ili Admin |
 

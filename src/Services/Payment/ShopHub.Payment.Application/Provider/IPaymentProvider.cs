@@ -6,7 +6,7 @@ public interface IPaymentProvider
     Task<PaymentProviderResult> GetStatusAsync(Guid paymentId, CancellationToken cancellationToken);
 
     // Return the winning outcome even when execution races cancellation.
-    Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken);
+    Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken, bool byAdministrator = false);
 
     Task<PaymentProviderResult> ProcessAsync(
         PaymentProviderRequest request,

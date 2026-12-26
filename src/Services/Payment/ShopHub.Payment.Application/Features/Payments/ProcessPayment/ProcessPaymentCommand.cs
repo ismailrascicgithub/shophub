@@ -5,4 +5,5 @@ public sealed record ProcessPaymentCommand(
     string UserId,
     decimal Amount,
     string Currency,
-    bool SimulateFailure);
+    bool SimulateFailure,
+    bool CancelRequested = false);

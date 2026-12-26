@@ -25,8 +25,9 @@ public sealed class SimulatedPaymentProvider(
                 : PaymentProviderResult.Failure(row.FailureReason!);
     }
 
-    public Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken) =>
-        RecordAsync(paymentId, PaymentProviderResult.Failure("Payment timed out."), cancellationToken);
+    public Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken, bool byAdministrator = false) =>
+        RecordAsync(paymentId, PaymentProviderResult.Failure(
+            byAdministrator ? "Cancelled by administrator." : "Payment timed out."), cancellationToken);
 
     public async Task<PaymentProviderResult> ProcessAsync(
         PaymentProviderRequest request, CancellationToken cancellationToken)

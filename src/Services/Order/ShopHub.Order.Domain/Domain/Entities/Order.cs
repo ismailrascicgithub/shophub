@@ -173,6 +173,13 @@ public sealed class Order
         TransitionTo(OrderStatus.Confirmed);
     }
 
+    public void CancelBeforeReservation(string reason)
+    {
+        EnsureStatus(OrderStatus.Pending);
+        SetFailureReason(reason);
+        TransitionTo(OrderStatus.Cancelled);
+    }
+
     public void MarkCancelled()
     {
         if (Status is not OrderStatus.StockRejected

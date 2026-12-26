@@ -20,6 +20,16 @@ public sealed class CheckoutSaga
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+    public bool PaymentCancellationRequested { get; private set; }
+
+    public void RequestPaymentCancellation()
+    {
+        if (CurrentState != CheckoutSagaState.AwaitingPayment)
+            throw new OrderConflictException("Payment cancellation is unavailable.");
+
+        PaymentCancellationRequested = true;
+    }
+
     public int AutomaticRecoveryAttempts { get; private set; }
     public DateTimeOffset? LastRecoveryAttemptAt { get; private set; }
 

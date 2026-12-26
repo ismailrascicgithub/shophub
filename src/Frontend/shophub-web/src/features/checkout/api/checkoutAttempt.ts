@@ -1,4 +1,7 @@
+import type { CreateOrderRequest } from '../../orders/types/order.types'
+
 interface CheckoutAttempt {
+  expectedItems: CreateOrderRequest['expectedItems']
   checkoutId: string
   fingerprint: string
   orderId?: string

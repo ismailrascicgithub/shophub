@@ -28,7 +28,8 @@ public static class ProcessPaymentHandler
             message.UserId,
             message.Amount,
             message.Currency,
-            message.SimulateFailure);
+            message.SimulateFailure,
+            message.CancelRequested);
 
         var startedAt = clock.GetUtcNow();
         var payment = await processor.ProcessAsync(

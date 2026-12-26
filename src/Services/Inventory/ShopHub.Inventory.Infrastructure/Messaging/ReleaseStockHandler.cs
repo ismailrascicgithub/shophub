@@ -20,9 +20,16 @@ public static class ReleaseStockHandler
                 ["CorrelationId"] = message.CorrelationId
             });
 
-        await operations.ReleaseAsync(
-            message.OrderId,
-            cancellationToken);
+        try
+        {
+            await operations.ReleaseAsync(message.OrderId, cancellationToken);
+        }
+        catch (StockNotFoundException ex) when (message.IfReserved && ex.ResourceId == message.OrderId)
+        {
+            // A reservation arriving later is compensated by the cancelled saga.
+            logger.LogInformation("No reservation exists for the cancelled order");
+            return;
+        }
 
         await bus.PublishAsync(
             new StockReleased(

@@ -2,6 +2,8 @@ namespace ShopHub.Catalog.Domain.Entities;
 
 public sealed class Product
 {
+    public byte[] RowVersion { get; private set; } = [];
+
     public Guid Id { get; set; } = Guid.NewGuid();
 
     public Guid CategoryId { get; set; }

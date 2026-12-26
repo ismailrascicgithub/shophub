@@ -118,6 +118,20 @@ public sealed class PaymentProcessorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => processor.ProcessAsync(NewCommand(), stop.Token));
     }
 
+    [Theory]
+    [InlineData(PaymentProviderStatus.Succeeded, "Succeeded")]
+    [InlineData(PaymentProviderStatus.Failed, "Failed")]
+    [InlineData(PaymentProviderStatus.Unknown, "Pending")]
+    public async Task AdminCancellationNeverStartsANewCharge(PaymentProviderStatus outcome, string expected)
+    {
+        var provider = new RecordingProvider { Cancellation = outcome };
+        var processor = CreateProcessor(provider);
+        var result = await processor.ProcessAsync(NewCommand() with { CancelRequested = true }, default);
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(1, provider.Cancellations);
+        Assert.Equal(0, provider.Calls);
+    }
+
     private sealed class TestClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -141,7 +155,7 @@ public sealed class PaymentProcessorTests
             return Task.FromResult(new PaymentProviderResult(Status, "original", "declined"));
         }
 
-        public Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken)
+        public Task<PaymentProviderResult> CancelAsync(Guid paymentId, CancellationToken cancellationToken, bool byAdministrator = false)
         {
             Cancellations++;
             return Task.FromResult(new PaymentProviderResult(Cancellation, "original", "expired"));

@@ -18,7 +18,8 @@ public static class ProductMapping
             product.ImageUrl,
             product.IsActive,
             product.CreatedAt,
-            product.UpdatedAt);
+            product.UpdatedAt,
+            Convert.ToHexString(product.RowVersion));
 
     public static ProductResponse ToResponse(
         this Product product)
@@ -34,6 +35,7 @@ public static class ProductMapping
             product.ImageUrl,
             product.IsActive,
             product.CreatedAt,
-            product.UpdatedAt);
+            product.UpdatedAt,
+            Convert.ToHexString(product.RowVersion));
     }
 }

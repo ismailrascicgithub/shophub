@@ -69,6 +69,12 @@ function New-CheckoutBody {
 
     @{
         checkoutId = $CheckoutId
+        expectedItems = @(
+            foreach ($item in (Invoke-RestMethod "$store/api/basket" -Headers $customerHeaders).items) {
+                $shown = $catalog.items | Where-Object { $_.id -eq $item.productId }
+                @{ productId = $item.productId; quantity = $item.quantity; unitPrice = $shown.price }
+            }
+        )
         paymentOutcome = $PaymentOutcome
         shippingAddress = @{
             fullName = 'Checkout Regression Test'

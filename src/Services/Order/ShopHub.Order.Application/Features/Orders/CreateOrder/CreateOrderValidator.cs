@@ -9,6 +9,13 @@ public static class CreateOrderValidator
     {
         var errors = new Dictionary<string, string[]>();
 
+        if (request.ExpectedItems is not { Length: > 0 and <= 100 } items ||
+            items.Any(i => i is null || i.ProductId == Guid.Empty || i.Quantity <= 0 || i.UnitPrice <= 0) ||
+            items.Select(i => i.ProductId).Distinct().Count() != items.Length)
+        {
+            errors["expectedItems"] = ["Provide each displayed product, quantity and unit price once."];
+        }
+
         if (request.CheckoutId == Guid.Empty)
         {
             errors["checkoutId"] =

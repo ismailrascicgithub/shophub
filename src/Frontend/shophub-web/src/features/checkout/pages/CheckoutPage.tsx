@@ -28,6 +28,8 @@ import {
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
+import { ApiError } from '../../../api/ApiError'
+import { catalogKeys } from '../../catalog/api/catalogKeys'
 import { useAuth } from '../../../auth/useAuth'
 
 import { useBasket }
@@ -108,7 +110,20 @@ export function CheckoutPage() {
 
   const mutation = useMutation({
     mutationFn: (values: CheckoutFormValues) =>
-      submitCheckout(userId, values),
+      submitCheckout(userId, values, products.lines.map(({ item, product }) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: product?.price ?? 0,
+      })).sort((a, b) => a.productId.localeCompare(b.productId))),
+
+    onError: async (error) => {
+      if (error instanceof ApiError && error.problem.type === 'urn:shophub:checkout:items-changed') {
+        await Promise.all([
+          basketQuery.refetch(),
+          queryClient.invalidateQueries({ queryKey: catalogKeys.products() }),
+        ])
+      }
+    },
 
     retry: false,
 

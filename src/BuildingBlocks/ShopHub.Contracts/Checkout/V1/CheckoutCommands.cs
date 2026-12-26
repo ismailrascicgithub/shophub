@@ -11,7 +11,8 @@ public sealed record ProcessPayment(
     decimal Amount,
     string Currency,
     bool SimulateFailure,
-    string CorrelationId);
+    string CorrelationId,
+    bool CancelRequested = false);
 
 public sealed record CommitStock(
     Guid OrderId,
@@ -19,4 +20,5 @@ public sealed record CommitStock(
 
 public sealed record ReleaseStock(
     Guid OrderId,
-    string CorrelationId);
+    string CorrelationId,
+    bool IfReserved = false);

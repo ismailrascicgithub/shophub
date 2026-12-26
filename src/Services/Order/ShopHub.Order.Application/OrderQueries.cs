@@ -65,7 +65,8 @@ public sealed class OrderQueries(IOrderReader reader, CheckoutRecoveryOptions op
                     options.MaxAutomaticAttempts,
                     saga.LastRecoveryAttemptAt,
                     saga.NeedsRecoveryReview(
-                        options.MaxAutomaticAttempts, DateTimeOffset.UtcNow - options.RetryDelay))
+                        options.MaxAutomaticAttempts, DateTimeOffset.UtcNow - options.RetryDelay),
+                    recoveryPhase == CheckoutSagaState.AwaitingPayment && saga.PaymentCancellationRequested)
                 : null;
 
         var shippingAddress = new AdminShippingAddressResponse(
