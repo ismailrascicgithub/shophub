@@ -21,8 +21,6 @@ public sealed class Payment
 
     public PaymentStatus Status { get; private set; }
 
-    public bool SimulateFailure { get; private set; }
-
     public string? TransactionReference { get; private set; }
 
     public string? FailureReason { get; private set; }
@@ -37,8 +35,7 @@ public sealed class Payment
         Guid orderId,
         string userId,
         decimal amount,
-        string currency,
-        bool simulateFailure)
+        string currency)
     {
         if (orderId == Guid.Empty)
         {
@@ -77,7 +74,6 @@ public sealed class Payment
             UserId = userId,
             Amount = amount,
             Currency = currency,
-            SimulateFailure = simulateFailure,
             Status = PaymentStatus.Pending,
             CreatedAt = DateTimeOffset.UtcNow
         };

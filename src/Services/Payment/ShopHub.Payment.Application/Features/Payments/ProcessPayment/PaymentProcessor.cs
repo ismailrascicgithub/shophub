@@ -26,10 +26,9 @@ public sealed class PaymentProcessor(
                 command.OrderId,
                 command.UserId,
                 command.Amount,
-                command.Currency,
-                command.SimulateFailure);
+                command.Currency);
 
-            (payment, created) = await store.InsertOrLoadAsync(candidate, cancellationToken);
+            (payment, created) = await store.InsertOrLoadAsync(candidate, command.SimulateFailure, cancellationToken);
         }
 
         EnsureSamePayment(payment, command);
@@ -41,7 +40,7 @@ public sealed class PaymentProcessor(
 
         var result = command.CancelRequested
             ? await CallAsync(payment.Id, token => paymentProvider.CancelAsync(payment.Id, token, byAdministrator: true), cancellationToken)
-            : await ResolveAsync(payment, created, cancellationToken);
+            : await ResolveAsync(payment, created, command.SimulateFailure, cancellationToken);
         if (result.Status is not (PaymentProviderStatus.Succeeded or PaymentProviderStatus.Failed))
         {
             return PaymentResponse.FromEntity(payment);
@@ -84,7 +83,7 @@ public sealed class PaymentProcessor(
     }
 
     private async Task<PaymentProviderResult> ResolveAsync(
-        PaymentEntity payment, bool created, CancellationToken cancellationToken)
+        PaymentEntity payment, bool created, bool simulateFailure, CancellationToken cancellationToken)
     {
         var deadline = payment.CreatedAt + options.PendingTimeout;
         if (!created)
@@ -111,7 +110,7 @@ public sealed class PaymentProcessor(
         }
 
         var request = new PaymentProviderRequest(payment.Id, payment.OrderId,
-            payment.Amount, payment.Currency, payment.SimulateFailure);
+            payment.Amount, payment.Currency, simulateFailure);
         return await CallAsync(payment.Id,
             token => paymentProvider.ProcessAsync(request, token), cancellationToken);
     }
@@ -134,14 +133,14 @@ public sealed class PaymentProcessor(
         }
     }
 
-    private static void EnsureSamePayment(
+    private void EnsureSamePayment(
         PaymentEntity payment,
         ProcessPaymentCommand command)
     {
         if (payment.UserId != command.UserId ||
             payment.Amount != command.Amount ||
             payment.Currency != command.Currency ||
-            payment.SimulateFailure != command.SimulateFailure)
+            store.SimulatesFailure(payment) != command.SimulateFailure)
         {
             throw new PaymentConflictException(
                 "A payment already exists for this order " +

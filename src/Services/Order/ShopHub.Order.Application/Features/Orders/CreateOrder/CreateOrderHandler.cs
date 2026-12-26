@@ -33,7 +33,7 @@ public sealed class CreateOrderHandler(
 
         if (existingOrder is not null)
         {
-            EnsureSameRequest(existingOrder, request);
+            await EnsureSameRequestAsync(existingOrder, request, cancellationToken);
 
             return OrderResponse.FromEntity(existingOrder);
         }
@@ -93,7 +93,6 @@ public sealed class CreateOrderHandler(
             userId,
             request.CheckoutId,
             shippingAddress,
-            paymentOutcome,
             basketVersion);
 
         var products = await catalogClient.GetProductsAsync(
@@ -120,7 +119,7 @@ public sealed class CreateOrderHandler(
 
         order.EnsureReadyForCheckout();
 
-        unitOfWork.AddOrder(order);
+        unitOfWork.AddOrder(order, paymentOutcome);
 
         correlationId ??= Guid.NewGuid().ToString("N");
 
@@ -141,7 +140,7 @@ public sealed class CreateOrderHandler(
 
             if (concurrentOrder is not null)
             {
-                EnsureSameRequest(concurrentOrder, request);
+                await EnsureSameRequestAsync(concurrentOrder, request, cancellationToken);
                 return OrderResponse.FromEntity(concurrentOrder);
             }
 
@@ -169,9 +168,10 @@ public sealed class CreateOrderHandler(
         return OrderResponse.FromEntity(order);
     }
 
-    private static void EnsureSameRequest(
+    private async Task EnsureSameRequestAsync(
         OrderEntity order,
-        CreateOrderRequest request)
+        CreateOrderRequest request,
+        CancellationToken cancellationToken)
     {
         var address = request.ShippingAddress!;
 
@@ -183,7 +183,7 @@ public sealed class CreateOrderHandler(
         if (order.Items.Count != expected.Count ||
             order.Items.Any(i => !expected.TryGetValue(i.ProductId, out var line) ||
                 i.Quantity != line.Quantity || i.UnitPrice != line.UnitPrice) ||
-            order.RequestedPaymentOutcome != paymentOutcome ||
+            await unitOfWork.GetPaymentOutcomeAsync(order.Id, cancellationToken) != paymentOutcome ||
             order.ShippingAddress.FullName != address.FullName!.Trim() ||
             order.ShippingAddress.Street != address.Street!.Trim() ||
             order.ShippingAddress.City != address.City!.Trim() ||

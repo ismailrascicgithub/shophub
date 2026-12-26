@@ -182,10 +182,14 @@ public sealed class PaymentProcessorTests
         public Task<OrderPayment?> FindAsync(Guid orderId, CancellationToken cancellationToken) =>
             Task.FromResult(payments.GetValueOrDefault(orderId));
 
+        private readonly Dictionary<Guid, bool> outcomes = [];
+        public bool SimulatesFailure(OrderPayment payment) => outcomes[payment.Id];
+
         public Task<(OrderPayment Payment, bool Created)> InsertOrLoadAsync(
-            OrderPayment payment, CancellationToken cancellationToken)
+            OrderPayment payment, bool simulateFailure, CancellationToken cancellationToken)
         {
             var created = payments.TryAdd(payment.OrderId, payment);
+            if (created) outcomes.Add(payment.Id, simulateFailure);
             return Task.FromResult((payments[payment.OrderId], created));
         }
 

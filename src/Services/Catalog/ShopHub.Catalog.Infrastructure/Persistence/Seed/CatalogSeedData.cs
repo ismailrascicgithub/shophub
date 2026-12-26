@@ -1,4 +1,5 @@
 using ShopHub.Catalog.Domain.Entities;
+using ShopHub.Catalog.Domain.ValueObjects;
 
 namespace ShopHub.Catalog.Infrastructure.Persistence.Seed;
 
@@ -44,7 +45,7 @@ internal static class CatalogSeedData
     }
 
     public static IReadOnlyList<Product> CreateProducts(
-        IReadOnlyDictionary<string, Guid> categories)
+        IReadOnlyDictionary<string, Category> categories)
     {
         return
         [
@@ -148,23 +149,13 @@ internal static class CatalogSeedData
 
     private static Product CreateProduct(
         int number,
-        Guid categoryId,
+        Category category,
         string name,
         string description,
         string sku,
         decimal price)
     {
-        return new Product
-        {
-            Id = Guid.Parse(
-                $"20000000-0000-0000-0000-{number:D12}"),
-            CategoryId = categoryId,
-            Name = name,
-            Description = description,
-            Sku = sku,
-            Price = price,
-            ImageUrl = null,
-            IsActive = true
-        };
+        return Product.Create(category, name, description, new Sku(sku), new Money(price), null,
+            id: Guid.Parse($"20000000-0000-0000-0000-{number:D12}"));
     }
 }

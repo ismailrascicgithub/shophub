@@ -12,7 +12,13 @@ public sealed class OrderUnitOfWork(IDbContextOutbox<OrderDbContext> outbox) : I
 {
     private OrderDbContext Db => outbox.DbContext;
 
-    public void AddOrder(OrderEntity order) => Db.Orders.Add(order);
+    public void AddOrder(OrderEntity order, PaymentOutcome outcome) =>
+        Db.Orders.Add(order).Property<PaymentOutcome>("RequestedPaymentOutcome").CurrentValue = outcome;
+
+    public Task<PaymentOutcome> GetPaymentOutcomeAsync(Guid orderId, CancellationToken cancellationToken) =>
+        Db.Orders.Where(o => o.Id == orderId)
+            .Select(o => EF.Property<PaymentOutcome>(o, "RequestedPaymentOutcome"))
+            .SingleAsync(cancellationToken);
 
     public void AddSaga(CheckoutSaga saga) => Db.CheckoutSagas.Add(saga);
 

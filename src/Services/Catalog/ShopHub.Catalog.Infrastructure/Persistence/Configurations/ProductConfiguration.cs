@@ -15,6 +15,8 @@ public sealed class ProductConfiguration
                 "[Price] > 0");
         });
 
+        builder.Ignore(x => x.StockCode);
+        builder.Ignore(x => x.UnitPrice);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.RowVersion).IsRowVersion();
 

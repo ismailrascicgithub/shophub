@@ -67,8 +67,7 @@ public sealed class CheckoutOrchestrator(
                         order.UserId,
                         order.TotalAmount,
                         order.Currency,
-                        order.RequestedPaymentOutcome ==
-                            PaymentOutcome.Failure,
+                        await unitOfWork.GetPaymentOutcomeAsync(order.Id, cancellationToken) == PaymentOutcome.Failure,
                         saga.CorrelationId));
             },
             cancellationToken,

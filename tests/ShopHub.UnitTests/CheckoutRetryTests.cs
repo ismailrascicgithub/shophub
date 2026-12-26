@@ -58,6 +58,17 @@ public sealed class CheckoutRetryTests
     }
 
     [Fact]
+    public async Task PaymentRetryUsesOriginalSimulationChoice()
+    {
+        store.Outcome = PaymentOutcome.Failure;
+        var id = store.Order.Id;
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        Assert.True(await Recovery().TrySendAsync(id, null, default));
+        Assert.Equal(2, store.Saved.Count);
+        Assert.All(store.Saved, message => Assert.True(Assert.IsType<ProcessPayment>(message).SimulateFailure));
+    }
+
+    [Fact]
     public async Task AutomaticRetryStopsAtLimitUntilAdminIntervenes()
     {
         var retry = Recovery();

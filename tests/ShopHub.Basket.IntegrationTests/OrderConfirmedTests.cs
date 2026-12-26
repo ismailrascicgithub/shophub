@@ -30,9 +30,9 @@ public sealed class OrderConfirmedTests
         builder.AddBasketPersistence();
         await using var application = builder.Build();
 
-        var basket = new CustomerBasket { UserId = Guid.NewGuid().ToString("N") };
+        var basket = CustomerBasket.Create(Guid.NewGuid().ToString("N"));
         var productId = Guid.NewGuid();
-        basket.Items.Add(new BasketItem { ProductId = productId, Quantity = 3 });
+        basket.AddItem(productId, 3);
         var confirmation = new OrderConfirmed(
             Guid.NewGuid(), basket.UserId, [new CheckoutItem(productId, 1)], "basket-confirmation-test");
 
@@ -46,7 +46,24 @@ public sealed class OrderConfirmedTests
 
         try
         {
-            var initialVersion = Convert.ToHexString(basket.RowVersion);
+            var extra = Guid.NewGuid();
+            await using (var scope = application.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BasketDbContext>();
+                var tracked = await db.Baskets.Include(b => b.Items).SingleAsync(b => b.Id == basket.Id);
+                tracked.AddItem(extra, 2);
+                await db.SaveChangesAsync();
+            }
+
+            string initialVersion;
+            await using (var scope = application.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<BasketDbContext>();
+                var tracked = await db.Baskets.Include(b => b.Items).SingleAsync(b => b.Id == basket.Id);
+                Assert.True(tracked.RemoveItem(extra));
+                await db.SaveChangesAsync();
+                initialVersion = Convert.ToHexString(tracked.RowVersion);
+            }
             var firstVersion = await ApplyAndVerifyAsync();
             var repeatedVersion = await ApplyAndVerifyAsync();
 

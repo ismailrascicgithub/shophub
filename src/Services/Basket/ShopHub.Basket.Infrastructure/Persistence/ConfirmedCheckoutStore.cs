@@ -24,42 +24,12 @@ public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirm
             return false;
         }
 
-        var basket = await dbContext.Baskets
+        var basket = await dbContext.Baskets.Include(b => b.Items)
             .SingleOrDefaultAsync(
                 value => value.UserId == message.UserId,
                 cancellationToken);
 
-        if (basket is not null)
-        {
-            foreach (var item in message.Items)
-            {
-                await dbContext.Set<BasketItem>()
-                    .Where(value =>
-                        value.BasketId == basket.Id &&
-                        value.ProductId == item.ProductId &&
-                        value.Quantity <= item.Quantity)
-                    .ExecuteDeleteAsync(cancellationToken);
-
-                await dbContext.Set<BasketItem>()
-                    .Where(value =>
-                        value.BasketId == basket.Id &&
-                        value.ProductId == item.ProductId &&
-                        value.Quantity > item.Quantity)
-                    .ExecuteUpdateAsync(
-                        setters => setters.SetProperty(
-                            value => value.Quantity,
-                            value => value.Quantity - item.Quantity),
-                        cancellationToken);
-            }
-
-            await dbContext.Baskets
-                .Where(value => value.Id == basket.Id)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(
-                        value => value.UpdatedAt,
-                        DateTimeOffset.UtcNow),
-                    cancellationToken);
-        }
+        basket?.RemovePurchasedItems(message.Items.Select(item => (item.ProductId, item.Quantity)));
 
         dbContext.ProcessedCheckouts.Add(
             ProcessedCheckout.Create(message.OrderId));

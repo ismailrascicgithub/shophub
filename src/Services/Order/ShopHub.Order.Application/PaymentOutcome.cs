@@ -1,4 +1,4 @@
-namespace ShopHub.Order.Domain.Enums;
+namespace ShopHub.Order.Application;
 
 public enum PaymentOutcome
 {

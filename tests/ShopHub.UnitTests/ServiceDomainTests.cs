@@ -1,5 +1,6 @@
 using ShopHub.Basket.Domain.Entities;
 using ShopHub.Catalog.Domain.Entities;
+using ShopHub.Catalog.Domain.ValueObjects;
 using ShopHub.Identity.Domain.Entities;
 using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
@@ -34,13 +35,13 @@ public sealed class ServiceDomainTests
     public void PaymentRequiresCanonicalCurrency(string currency)
     {
         Assert.Throws<PaymentRuleException>(() =>
-            OrderPayment.Create(Guid.NewGuid(), "customer", 249.99m, currency, false));
+            OrderPayment.Create(Guid.NewGuid(), "customer", 249.99m, currency));
     }
 
     [Fact]
     public void PaymentCannotBeChangedAfterSuccess()
     {
-        var payment = OrderPayment.Create(Guid.NewGuid(), "customer", 249.99m, "BAM", false);
+        var payment = OrderPayment.Create(Guid.NewGuid(), "customer", 249.99m, "BAM");
         payment.MarkSucceeded("SIM-confirmed");
 
         Assert.Throws<PaymentRuleException>(() => payment.MarkFailed("Declined"));
@@ -58,8 +59,8 @@ public sealed class ServiceDomainTests
     [Fact]
     public void CatalogNormalizesSkuAndDeactivationIsIdempotent()
     {
-        var product = new Product();
-        Assert.Equal("MON-27", Product.NormalizeSku(" mon-27 "));
+        var product = Product.Create(new Category(), "Monitor", null, new Sku(" mon-27 "), new Money(100), null);
+        Assert.Equal("MON-27", product.StockCode.Value);
         Assert.True(product.Deactivate());
         Assert.False(product.IsActive);
         Assert.False(product.Deactivate());

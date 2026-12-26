@@ -90,10 +90,30 @@ public sealed class PaymentRecoveryTests
     }
 
     [Fact]
+    public async Task SimulationChoiceSurvivesReloadAndCannotChangeDuringRetry()
+    {
+        var database = await PrepareAsync();
+        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 25m, "BAM", true);
+        await using (var first = new PaymentDbContext(database))
+        {
+            var processor = new PaymentProcessor(new PaymentStore(first), Provider(database),
+                TimeProvider.System, new(), NullLogger<PaymentProcessor>.Instance);
+            Assert.Equal("Failed", (await processor.ProcessAsync(command, default)).Status);
+        }
+
+        await using var second = new PaymentDbContext(database);
+        var retry = new PaymentProcessor(new PaymentStore(second), Provider(database),
+            TimeProvider.System, new(), NullLogger<PaymentProcessor>.Instance);
+        Assert.Equal("Failed", (await retry.ProcessAsync(command, default)).Status);
+        await Assert.ThrowsAsync<PaymentConflictException>(() =>
+            retry.ProcessAsync(command with { SimulateFailure = false }, default));
+    }
+
+    [Fact]
     public async Task RestartRecoversChargeCommittedBeforePaymentUpdate()
     {
         var database = await PrepareAsync();
-        var payment = PaymentEntity.Create(Guid.NewGuid(), "user", 25m, "BAM", false);
+        var payment = PaymentEntity.Create(Guid.NewGuid(), "user", 25m, "BAM");
         await using (var first = new PaymentDbContext(database))
         {
             first.Add(payment);

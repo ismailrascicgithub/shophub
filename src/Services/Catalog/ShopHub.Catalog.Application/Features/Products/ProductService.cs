@@ -1,4 +1,5 @@
 using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Domain.ValueObjects;
 using ShopHub.Catalog.Domain.Entities;
 using ShopHub.Catalog.Features.Categories;
 using ShopHub.Catalog.Validation;
@@ -38,15 +39,10 @@ public sealed class ProductService(
 
     public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken)
     {
-        CatalogValidationException.ThrowIfInvalid(ProductValidator.Validate(
-            request.CategoryId, request.Name, request.Description, request.Sku, request.Price, request.ImageUrl));
         var category = await GetCategoryForWriteAsync(request.CategoryId, cancellationToken);
-        await CheckSkuAsync(request.Sku, null, cancellationToken);
-
-        var product = new Product();
-        product.UpdateDetails(category, request.Name, request.Description, request.Sku,
-            request.Price, request.ImageUrl, request.IsActive);
-        product.CreatedAt = product.UpdatedAt;
+        var product = Product.Create(category, request.Name, request.Description, new Sku(request.Sku),
+            new Money(request.Price), request.ImageUrl, request.IsActive);
+        await CheckSkuAsync(product.StockCode, null, cancellationToken);
         products.Add(product);
         await SaveProductAsync(cancellationToken);
         return product.ToResponse();
@@ -55,15 +51,14 @@ public sealed class ProductService(
     public async Task<ProductResponse> UpdateAsync(
         Guid id, UpdateProductRequest request, CancellationToken cancellationToken)
     {
-        CatalogValidationException.ThrowIfInvalid(ProductValidator.Validate(
-            request.CategoryId, request.Name, request.Description, request.Sku, request.Price, request.ImageUrl));
         var product = await LoadProductAsync(id, cancellationToken);
         EnsureVersion(product, request.RowVersion);
         var category = await GetCategoryForWriteAsync(request.CategoryId, cancellationToken);
-        await CheckSkuAsync(request.Sku, id, cancellationToken);
+        var sku = new Sku(request.Sku);
+        await CheckSkuAsync(sku, id, cancellationToken);
 
-        product.UpdateDetails(category, request.Name, request.Description, request.Sku,
-            request.Price, request.ImageUrl, request.IsActive);
+        product.UpdateDetails(category, request.Name, request.Description, sku,
+            new Money(request.Price), request.ImageUrl, request.IsActive);
         await SaveProductAsync(cancellationToken);
         return product.ToResponse();
     }
@@ -99,9 +94,9 @@ public sealed class ProductService(
             });
     }
 
-    private async Task CheckSkuAsync(string sku, Guid? excludingId, CancellationToken cancellationToken)
+    private async Task CheckSkuAsync(Sku sku, Guid? excludingId, CancellationToken cancellationToken)
     {
-        if (await products.SkuExistsAsync(Product.NormalizeSku(sku), excludingId, cancellationToken))
+        if (await products.SkuExistsAsync(sku.Value, excludingId, cancellationToken))
         {
             throw SkuConflict();
         }

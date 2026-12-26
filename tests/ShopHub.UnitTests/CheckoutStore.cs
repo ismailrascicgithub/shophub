@@ -10,7 +10,7 @@ internal sealed class CheckoutStore : IOrderUnitOfWork
 {
     public CustomerOrder Order { get; } = CustomerOrder.Create("customer", Guid.NewGuid(),
         new ShippingAddress("Demo Customer", "Main Street", "Sarajevo", "71000", "BA", "+38761123456"),
-        PaymentOutcome.Success, "0000000000000001");
+        "0000000000000001");
     public CheckoutSaga Saga { get; private set; }
     public bool HasSaga { get; set; } = true;
     public CustomerOrder? Created { get; private set; }
@@ -47,7 +47,17 @@ internal sealed class CheckoutStore : IOrderUnitOfWork
         return Task.CompletedTask;
     }
 
-    public void AddOrder(CustomerOrder order) => Created = order;
+    public PaymentOutcome Outcome { get; set; }
+
+    public void AddOrder(CustomerOrder order, PaymentOutcome outcome)
+    {
+        Created = order;
+        Outcome = outcome;
+    }
+
+    public Task<PaymentOutcome> GetPaymentOutcomeAsync(Guid orderId, CancellationToken cancellationToken) =>
+        Task.FromResult(Outcome);
+
     public void AddSaga(CheckoutSaga saga)
     {
         Assert.False(HasSaga);

@@ -74,7 +74,7 @@ public sealed class CheckoutRetry(
                     saga.RequestPaymentCancellation();
                 await unitOfWork.PublishAsync(new ProcessPayment(orderId, order.UserId,
                     order.TotalAmount, order.Currency,
-                    order.RequestedPaymentOutcome == PaymentOutcome.Failure, correlationId,
+                    await unitOfWork.GetPaymentOutcomeAsync(orderId, cancellationToken) == PaymentOutcome.Failure, correlationId,
                     saga.PaymentCancellationRequested));
                 operation = saga.PaymentCancellationRequested ? "payment cancellation" : "payment reconciliation";
                 break;

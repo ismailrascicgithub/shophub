@@ -96,6 +96,12 @@ Domain projekti nemaju projektne ni paketne zavisnosti. Application sloj defini�
 
 Gateway ostaje zaseban infrastrukturni projekt bez direktnih zavisnosti od poslovnih mikroservisa.
 
+### Domenska pravila
+
+- `Basket` kontroliše izmjene stavki. Korpa može sadržavati do 50 različitih proizvoda, po 1–99 komada. Pri potvrdi narudžbe oduzimaju se kupljene količine. Promjena korpe i evidencija obrađene narudžbe spremaju se u istoj transakciji.
+- `Product` provjerava naziv, opis, kategoriju, URL slike i pozitivnu cijenu prije izmjene. Katalog koristi vrijednosne objekte `Sku` za normalizovanu oznaku proizvoda i `Money` za iznose u BAM s najviše dvije decimale. Aplikacijski servis provjerava postojanje kategorije i jedinstvenost oznake.
+- Izbor ishoda simuliranog plaćanja pripada aplikacijskom sloju. EF Core koristi postojeće kolone `RequestedPaymentOutcome` i `SimulateFailure` kao shadow properties. Ponovljeni pokušaji koriste isti izbor čak i nakon ponovnog učitavanja iz baze.
+
 ### Struktura repozitorija
 
 ```text

@@ -10,6 +10,10 @@ internal sealed class CatalogErrorFilter : IEndpointFilter
         {
             return await next(context);
         }
+        catch (Domain.ProductRuleException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { [exception.Field] = [exception.Message] });
+        }
         catch (CatalogValidationException exception)
         {
             return Results.ValidationProblem(exception.Errors);
