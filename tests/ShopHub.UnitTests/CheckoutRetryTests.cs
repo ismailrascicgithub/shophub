@@ -1,0 +1,113 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using ShopHub.Contracts.Checkout.V1;
+using ShopHub.Order.Application;
+using ShopHub.Order.Domain.Enums;
+using ShopHub.Order.Features.Checkout;
+
+namespace ShopHub.UnitTests;
+
+public sealed class CheckoutRetryTests
+{
+    private readonly CheckoutStore store = new();
+    private readonly CheckoutOrchestrator orchestrator;
+
+    public CheckoutRetryTests()
+    {
+        orchestrator = new CheckoutOrchestrator(store, NullLogger<CheckoutOrchestrator>.Instance);
+    }
+
+    private CheckoutRetry Recovery() => new(store, new CheckoutRecoveryOptions
+    {
+        MaxAutomaticAttempts = 1, RetryDelay = TimeSpan.Zero
+    }, NullLogger<CheckoutRetry>.Instance);
+
+    [Fact]
+    public async Task OnlyReviewableReservationCanBeCancelledAndLateStockIsReleased()
+    {
+        var id = store.Order.Id;
+        var retry = Recovery();
+        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
+        Assert.False(await retry.TrySendAsync(id, "admin", default, CheckoutSagaState.AwaitingPayment, cancel: true));
+        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+        Assert.Equal(OrderStatus.Cancelled, store.Order.Status);
+        Assert.Contains(new ReleaseStock(id, "original", true), store.Saved);
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        Assert.Contains(new ReleaseStock(id, "original"), store.Saved);
+        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+    }
+
+    [Fact]
+    public async Task PaymentCancellationPersistsAcrossRetriesAndCannotCancelPaidOrder()
+    {
+        var id = store.Order.Id;
+        var retry = Recovery();
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        store.Saved.Clear();
+        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
+        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState));
+        Assert.Equal(2, store.Saved.Count);
+        Assert.All(store.Saved, item => Assert.True(Assert.IsType<ProcessPayment>(item).CancelRequested));
+        Assert.Equal(OrderStatus.PaymentProcessing, store.Order.Status);
+
+        await orchestrator.HandleAsync(new PaymentSucceeded(id, Guid.NewGuid(), "paid", "original"), default);
+        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
+        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+        Assert.Equal(OrderStatus.PaymentSucceeded, store.Order.Status);
+    }
+
+    [Fact]
+    public async Task AutomaticRetryStopsAtLimitUntilAdminIntervenes()
+    {
+        var retry = Recovery();
+        var id = store.Order.Id;
+        Assert.True(await retry.TrySendAsync(id, null, default));
+        Assert.False(await retry.TrySendAsync(id, null, default));
+        Assert.True(await retry.TrySendAsync(id, "admin", default, CheckoutSagaState.AwaitingStock));
+        Assert.Equal(1, store.Saga.AutomaticRecoveryAttempts);
+        Assert.Equal(2, store.Saved.Count);
+        Assert.All(store.Saved, item => Assert.Equal(id, Assert.IsType<ReserveStock>(item).OrderId));
+    }
+
+    [Fact]
+    public async Task CooldownBlocksPrematureRetry()
+    {
+        var retry = new CheckoutRetry(store, new CheckoutRecoveryOptions
+        {
+            RetryDelay = TimeSpan.FromMinutes(10)
+        }, NullLogger<CheckoutRetry>.Instance);
+        Assert.False(await retry.TrySendAsync(store.Order.Id, null, default));
+        Assert.Empty(store.Saved);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetryResendsOnlyOutstandingInventoryOperation(bool paid)
+    {
+        var id = store.Order.Id;
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        if (paid)
+            await orchestrator.HandleAsync(new PaymentSucceeded(id, Guid.NewGuid(), "tx", "original"), default);
+        else
+            await orchestrator.HandleAsync(new PaymentFailed(id, Guid.NewGuid(), "declined", "original"), default);
+
+        store.Saved.Clear();
+        Assert.True(await Recovery().TrySendAsync(id, null, default));
+        if (paid)
+            Assert.Equal(new CommitStock(id, "original"), Assert.Single(store.Saved));
+        else
+            Assert.Equal(new ReleaseStock(id, "original"), Assert.Single(store.Saved));
+    }
+
+    [Fact]
+    public async Task ConcurrencyConflictDoesNotFlushRetry()
+    {
+        var conflicting = new CheckoutStore { SaveFailure = new OrderConcurrencyException(new Exception()) };
+        var retry = new CheckoutRetry(conflicting, new CheckoutRecoveryOptions { RetryDelay = TimeSpan.Zero },
+            NullLogger<CheckoutRetry>.Instance);
+        Assert.False(await retry.TrySendAsync(conflicting.Order.Id, null, default));
+        Assert.Empty(conflicting.Saved);
+    }
+}

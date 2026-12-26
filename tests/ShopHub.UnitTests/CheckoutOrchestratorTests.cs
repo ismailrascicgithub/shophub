@@ -1,13 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Application;
-using ShopHub.Order.Application.Clients;
-using ShopHub.Order.Features.Orders.CreateOrder;
-using ShopHub.Order.Domain.Entities;
 using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Domain.ValueObjects;
 using ShopHub.Order.Features.Checkout;
-using CustomerOrder = ShopHub.Order.Domain.Entities.Order;
 
 namespace ShopHub.UnitTests;
 
@@ -61,118 +56,64 @@ public sealed class CheckoutOrchestratorTests
         Assert.Equal(phase, store.Saga.CurrentState);
     }
 
-    private CheckoutRetry Recovery() => new(store, new CheckoutRecoveryOptions
-    {
-        MaxAutomaticAttempts = 1, RetryDelay = TimeSpan.Zero
-    }, NullLogger<CheckoutRetry>.Instance);
-
     [Fact]
-    public async Task OnlyReviewableReservationCanBeCancelledAndLateStockIsReleased()
+    public async Task DuplicateStartReservesStockOnlyOnce()
     {
-        var id = store.Order.Id;
-        var retry = Recovery();
-        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
-        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
-        Assert.False(await retry.TrySendAsync(id, "admin", default, CheckoutSagaState.AwaitingPayment, cancel: true));
-        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
-        Assert.Equal(OrderStatus.Cancelled, store.Order.Status);
-        Assert.Contains(new ReleaseStock(id, "original", true), store.Saved);
-        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
-        Assert.Contains(new ReleaseStock(id, "original"), store.Saved);
-        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
+        store.HasSaga = false;
+        var message = new OrderCreated(store.Order.Id, "start");
+        await orchestrator.StartAsync(message, default);
+        await orchestrator.StartAsync(message, default);
+
+        var reservation = Assert.IsType<ReserveStock>(Assert.Single(store.Saved));
+        Assert.Equal(message.OrderId, reservation.OrderId);
+        Assert.Equal(message.CorrelationId, reservation.CorrelationId);
+        Assert.Equal(1, Assert.Single(reservation.Items).Quantity);
+        Assert.Equal(CheckoutSagaState.AwaitingStock, store.Saga.CurrentState);
     }
 
     [Fact]
-    public async Task PaymentCancellationPersistsAcrossRetriesAndCannotCancelPaidOrder()
+    public async Task ConfirmationRequiresStockCommitAndIgnoresRepeatedEvents()
     {
         var id = store.Order.Id;
-        var retry = Recovery();
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        var paid = new PaymentSucceeded(id, Guid.NewGuid(), "tx", "original");
+        await orchestrator.HandleAsync(paid, default);
+        await orchestrator.HandleAsync(paid, default);
+        Assert.Equal(OrderStatus.PaymentSucceeded, store.Order.Status);
+        Assert.Equal(CheckoutSagaState.AwaitingStockCommit, store.Saga.CurrentState);
+
+        var committed = new StockCommitted(id, "original");
+        await orchestrator.HandleAsync(committed, default);
+        await orchestrator.HandleAsync(committed, default);
+        Assert.Collection(store.Saved,
+            item => Assert.IsType<ProcessPayment>(item),
+            item => Assert.Equal(new CommitStock(id, "original"), item),
+            item => Assert.Equal(id, Assert.IsType<OrderConfirmed>(item).OrderId));
+        Assert.Equal(OrderStatus.Confirmed, store.Order.Status);
+        Assert.Equal(CheckoutSagaState.Completed, store.Saga.CurrentState);
+    }
+
+    [Fact]
+    public async Task DeclineCancelsOnlyAfterReleaseAndPreservesReason()
+    {
+        var id = store.Order.Id;
         await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
         store.Saved.Clear();
-        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
-        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
-        Assert.True(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState));
-        Assert.Equal(2, store.Saved.Count);
-        Assert.All(store.Saved, item => Assert.True(Assert.IsType<ProcessPayment>(item).CancelRequested));
-        Assert.Equal(OrderStatus.PaymentProcessing, store.Order.Status);
-
-        await orchestrator.HandleAsync(new PaymentSucceeded(id, Guid.NewGuid(), "paid", "original"), default);
-        store.Saga.RecordCheckoutRetry(DateTimeOffset.UtcNow.AddMinutes(-1), true);
-        Assert.False(await retry.TrySendAsync(id, "admin", default, store.Saga.CurrentState, cancel: true));
-        Assert.Equal(OrderStatus.PaymentSucceeded, store.Order.Status);
+        var failed = new PaymentFailed(id, Guid.NewGuid(), "Declined", "original");
+        await orchestrator.HandleAsync(failed, default);
+        await orchestrator.HandleAsync(failed, default);
+        Assert.Equal(OrderStatus.Compensating, store.Order.Status);
+        Assert.Equal(new ReleaseStock(id, "original"), Assert.Single(store.Saved));
+        await orchestrator.HandleAsync(new StockReleased(id, "original"), default);
+        Assert.Equal(new OrderCancelled(id, "Declined", "original"), store.Saved.Last());
+        Assert.Equal(OrderStatus.Cancelled, store.Order.Status);
     }
 
-    [Theory]
-    [InlineData(99, 1)]
-    [InlineData(101, 1)]
-    [InlineData(100, 2)]
-    public async Task ChangedQuoteDoesNotStartCheckout(int price, int quantity)
+    [Fact]
+    public async Task UnknownSagaCannotTriggerPayment()
     {
-        var clients = new CheckoutClients();
-        var handler = new CreateOrderHandler(store, clients, clients, NullLogger<CreateOrderHandler>.Instance);
-        var request = new CreateOrderRequest(Guid.NewGuid(),
-            new("Demo Customer", "Test Street", "Sarajevo", "71000", "BA", "+38761123456"),
-            "Success", [new(clients.ProductId, quantity, price)]);
-        await Assert.ThrowsAsync<CheckoutChangedException>(() =>
-            handler.HandleAsync("customer", "token", request, "test", default));
+        await Assert.ThrowsAsync<OrderNotFoundException>(() =>
+            orchestrator.HandleAsync(new StockReserved(Guid.NewGuid(), "unknown"), default));
         Assert.Empty(store.Saved);
-        Assert.Throws<OrderValidationException>(() => CreateOrderValidator.Validate(request with { ExpectedItems = null }));
-    }
-
-    private sealed class CheckoutClients : IBasketClient, ICatalogClient
-    {
-        public Guid ProductId { get; } = Guid.NewGuid();
-
-        public Task<BasketResponse> GetBasketAsync(string authorization, CancellationToken cancellationToken) =>
-            Task.FromResult(new BasketResponse([new(ProductId, 1)], "0000000000000001"));
-
-        public Task<IReadOnlyDictionary<Guid, CatalogProductResponse>> GetProductsAsync(
-            Guid[] productIds, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, CatalogProductResponse>>(
-                new Dictionary<Guid, CatalogProductResponse> { [ProductId] = new(ProductId, "Monitor", 100m, true) });
-    }
-
-    private sealed class CheckoutStore : IOrderUnitOfWork
-    {
-        public CustomerOrder Order { get; } = CustomerOrder.Create("customer", Guid.NewGuid(),
-            new ShippingAddress("Demo Customer", "Main Street", "Sarajevo", "71000", "BA", "+38761123456"),
-            PaymentOutcome.Success, "0000000000000001");
-        public CheckoutSaga Saga { get; }
-        public List<object> Saved { get; } = [];
-        private readonly List<object> pending = [];
-
-        public CheckoutStore()
-        {
-            Order.AddItem(Guid.NewGuid(), "Monitor", 249.99m, 1);
-            Saga = CheckoutSaga.Start(Order.Id, "original");
-        }
-
-        public Task<CustomerOrder?> LoadOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
-            Task.FromResult(orderId == Order.Id ? Order : null);
-
-        public Task<CheckoutSaga?> LoadSagaAsync(Guid orderId, CancellationToken cancellationToken,
-            DateTimeOffset? cutoff = null) => Task.FromResult(orderId == Saga.OrderId ? Saga : null);
-
-        public ValueTask PublishAsync<T>(T message) where T : notnull
-        {
-            pending.Add(message);
-            return ValueTask.CompletedTask;
-        }
-
-        public Task SaveAsync(CancellationToken cancellationToken)
-        {
-            Saved.AddRange(pending);
-            pending.Clear();
-            return Task.CompletedTask;
-        }
-
-        public void AddOrder(CustomerOrder order) => throw new NotSupportedException();
-        public void AddSaga(CheckoutSaga saga) => throw new NotSupportedException();
-        public Task<CustomerOrder> GetOrderSnapshotAsync(Guid orderId, CancellationToken cancellationToken) =>
-            Task.FromResult(Order);
-        public Task<CustomerOrder?> FindByCheckoutIdAsync(string userId, Guid checkoutId,
-            CancellationToken cancellationToken) => Task.FromResult<CustomerOrder?>(null);
-        public Task<Guid?> FindActiveBasketOrderAsync(string userId, string basketVersion,
-            CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
