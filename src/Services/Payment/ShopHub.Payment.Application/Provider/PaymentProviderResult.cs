@@ -1,7 +1,9 @@
 namespace ShopHub.Payment.Application.Provider;
 
+public enum PaymentProviderStatus { Missing, Pending, Succeeded, Failed, Unknown }
+
 public sealed record PaymentProviderResult(
-    bool IsSuccessful,
+    PaymentProviderStatus Status,
     string? TransactionReference,
     string? FailureReason)
 {
@@ -9,7 +11,7 @@ public sealed record PaymentProviderResult(
         string transactionReference)
     {
         return new PaymentProviderResult(
-            true,
+            PaymentProviderStatus.Succeeded,
             transactionReference,
             null);
     }
@@ -18,7 +20,7 @@ public sealed record PaymentProviderResult(
         string failureReason)
     {
         return new PaymentProviderResult(
-            false,
+            PaymentProviderStatus.Failed,
             null,
             failureReason);
     }

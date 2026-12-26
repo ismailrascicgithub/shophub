@@ -15,6 +15,15 @@ public static class PaymentSimulationExtensions
                 "Payment simulation delay must be between 0 and 10000 ms.")
             .ValidateOnStart();
 
-        builder.Services.AddSingleton<IPaymentProvider, SimulatedPaymentProvider>();
+        builder.Services.AddOptions<PaymentProcessingOptions>()
+            .Bind(builder.Configuration.GetSection("PaymentProcessing"))
+            .Validate(o => o.ProviderTimeout > TimeSpan.Zero &&
+                o.ProviderTimeout < o.PendingTimeout && o.PendingTimeout <= TimeSpan.FromDays(1),
+                "Payment timeouts must satisfy 0 < ProviderTimeout < PendingTimeout <= 1 day.")
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<
+            Microsoft.Extensions.Options.IOptions<PaymentProcessingOptions>>().Value);
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddScoped<IPaymentProvider, SimulatedPaymentProvider>();
     }
 }

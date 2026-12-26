@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
+using ShopHub.Payment.Application.Provider;
 using Wolverine;
 
 namespace ShopHub.Payment.Features.Payments.ProcessPayment;
@@ -10,6 +11,8 @@ public static class ProcessPaymentHandler
         ShopHub.Contracts.Checkout.V1.ProcessPayment message,
         PaymentProcessor processor,
         IMessageBus bus,
+        PaymentProcessingOptions options,
+        TimeProvider clock,
         ILogger<ProcessPaymentHandlerMarker> logger,
         CancellationToken cancellationToken)
     {
@@ -27,6 +30,7 @@ public static class ProcessPaymentHandler
             message.Currency,
             message.SimulateFailure);
 
+        var startedAt = clock.GetUtcNow();
         var payment = await processor.ProcessAsync(
             command,
             cancellationToken);
@@ -57,7 +61,13 @@ public static class ProcessPaymentHandler
                 break;
 
             case "Pending":
-                logger.LogWarning("Existing payment is pending; its outcome is unknown");
+                var deadline = payment.CreatedAt + options.PendingTimeout;
+                if (startedAt < deadline)
+                {
+                    // The provider call may have crossed the deadline during the last Order retry.
+                    await bus.ScheduleAsync(message, deadline);
+                }
+                logger.LogWarning("Payment {PaymentId} remains pending", payment.Id);
                 return;
             default:
                 throw new InvalidOperationException(

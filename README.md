@@ -125,6 +125,7 @@ ShopHub/
 │   ├── ShopHub.UnitTests/
 │   ├── ShopHub.Basket.IntegrationTests/
 │   ├── ShopHub.Inventory.IntegrationTests/
+│   ├── ShopHub.Payment.IntegrationTests/
 │   └── ShopHub.Checkout.EndToEndTests/
 ├── .env.example
 ├── docker-compose.yml
@@ -195,6 +196,14 @@ Narudžbe čuvaju historijske podatke o proizvodima i cijenama. Kod neuspješnog
 - **Duplicate checkout protection:** CheckoutId i verzija korpe sprečavaju dupliciranje aktivnih narudžbi za istu korpu.
 - **Automatic recovery:** ponovno slanje komandi u fazama `AwaitingStock`, `AwaitingPayment`, `AwaitingStockCommit` i `AwaitingStockRelease`.
 - **Manual recovery:** administrator može pokrenuti dozvoljeni retry nakon iscrpljivanja automatskih pokušaja i prelaska u prikaz *Needs review*.
+
+### Oporavak prekinutog plaćanja
+
+Simulirani provajder čuva konačni ishod u tabeli `SimulatedProviderTransactions` u PaymentDb, odvojeno od ažuriranja zapisa `Payments`. Prva naplata ili otkazivanje za isti `PaymentId` određuje ishod svih narednih pokušaja. Prije pokretanja nove verzije primijeni migraciju `SimulatedProviderTransactions` (automatski u Development okruženju).
+
+Za postojeći `Pending` zapis Payment prvo provjerava stanje kod provajdera. Ako transakcija ne postoji, može ponoviti naplatu s istim ključem do isteka roka. Jedan poziv traje najviše 5 sekundi (`PaymentProcessing:ProviderTimeout`). Za neriješen pokušaj Wolverine zakazuje dodatnu provjeru po isteku 30 sekundi od kreiranja plaćanja (`PaymentProcessing:PendingTimeout`).
+
+Po isteku roka Payment traži otkazivanje ako transakcija još traje ili ne postoji. Potvrđena naplata nastavlja checkout. Tek potvrđeno odbijanje ili otkazivanje pokreće `PaymentFailed` i oslobađanje zaliha. Ako provajder ne može potvrditi ishod, plaćanje ostaje `Pending` za naredni automatski ili administratorski pokušaj.
 
 ```mermaid
 flowchart TD
@@ -291,6 +300,7 @@ $sqlPassword = ((Get-Content .env | Where-Object { $_ -match '^SQL_SERVER_PASSWO
 $sqlPort = ((Get-Content .env | Where-Object { $_ -match '^SQL_SERVER_PORT=' }) -split '=', 2)[1]
 $env:SHOPHUB_INVENTORY_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=InventoryTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_BASKET_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=BasketTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_PAYMENT_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=PaymentTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 dotnet test ShopHub.slnx -c Release
 ```
 
@@ -369,7 +379,7 @@ Servisi izlažu health endpointe `/health/live`, `/health/ready` i `/health` za 
 
 ShopHub je namijenjen tehničkoj demonstraciji i lokalnom razvoju, a ne neposrednom produkcijskom korištenju.
 
-- Plaćanje je simulirano; potpuna reconciliation obrada prekinutih `Pending` plaćanja ostaje buduće unapređenje.
+- Plaćanje je simulirano. Integracija stvarnog provajdera zahtijeva podršku za idempotentnu naplatu, provjeru statusa i sigurno otkazivanje.
 - Infrastruktura koristi lokalnu konfiguraciju, HTTP i jednu SQL Server instancu.
 - Produkcijski TLS, upravljanje tajnama, visoka dostupnost, CI/CD i load testing nisu obuhvaćeni trenutnim opsegom.
 - Automatizovani browser E2E testovi nisu dio postojeće testne strukture.
