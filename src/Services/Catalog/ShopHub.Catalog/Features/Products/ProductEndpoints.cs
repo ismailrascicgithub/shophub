@@ -1,4 +1,5 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Contracts;
 using ShopHub.Catalog.Endpoints;
 using ShopHub.Common.Authentication;
 

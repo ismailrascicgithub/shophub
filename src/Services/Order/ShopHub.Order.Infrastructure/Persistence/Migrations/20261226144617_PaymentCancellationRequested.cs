@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace ShopHub.Order.Infrastructure.Infrastructure.Persistence.Migrations
+namespace ShopHub.Order.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class PaymentCancellationRequested : Migration

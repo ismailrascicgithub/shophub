@@ -1,9 +1,10 @@
+using ShopHub.Inventory.Application;
 using Microsoft.Extensions.Logging;
 using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
 using ShopHub.Inventory.Application.Catalog;
 
-namespace ShopHub.Inventory.Features.Stock;
+namespace ShopHub.Inventory.Application.Features.Stock;
 
 public sealed class StockService(
     IStockStore store,

@@ -1,7 +1,8 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
+using ShopHub.Payment.Application.Features.Payments.GetPayment;
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Exceptions;
-using ShopHub.Payment.Features.Payments.Shared;
 
 namespace ShopHub.Payment.Features.Payments.GetPayment;
 

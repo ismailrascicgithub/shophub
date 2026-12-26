@@ -1,4 +1,4 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Contracts;
 
 namespace ShopHub.Catalog.Endpoints;
 

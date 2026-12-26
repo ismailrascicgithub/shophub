@@ -1,5 +1,7 @@
-﻿using ShopHub.Observability.Extensions;
-using ShopHub.Catalog.Infrastructure.Persistence;
+﻿using ShopHub.Catalog.Infrastructure.Persistence;
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Features.Categories;
+using ShopHub.Observability.Extensions;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 

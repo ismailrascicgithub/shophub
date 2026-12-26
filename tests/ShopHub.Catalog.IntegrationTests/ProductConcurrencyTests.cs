@@ -1,10 +1,10 @@
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Catalog.Contracts;
 using ShopHub.Catalog.Domain.Entities;
-using ShopHub.Catalog.Features.Products;
 using ShopHub.Catalog.Infrastructure.Persistence;
 
 namespace ShopHub.Catalog.IntegrationTests;

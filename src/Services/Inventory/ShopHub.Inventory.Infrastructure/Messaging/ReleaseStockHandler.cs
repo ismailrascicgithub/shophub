@@ -1,8 +1,10 @@
+using ShopHub.Inventory.Application.Features.Checkout;
+using ShopHub.Inventory.Application;
 using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
 using Wolverine;
 
-namespace ShopHub.Inventory.Features.Checkout;
+namespace ShopHub.Inventory.Infrastructure.Messaging;
 
 public static class ReleaseStockHandler
 {

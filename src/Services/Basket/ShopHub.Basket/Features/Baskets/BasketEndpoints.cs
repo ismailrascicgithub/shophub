@@ -1,3 +1,4 @@
+using ShopHub.Basket.Application.Features.Baskets;
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
 

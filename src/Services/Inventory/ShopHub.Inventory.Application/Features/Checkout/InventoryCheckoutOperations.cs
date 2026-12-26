@@ -1,7 +1,7 @@
+using ShopHub.Inventory.Application.Features.Reservations;
 using ShopHub.Contracts.Checkout.V1;
-using ShopHub.Inventory.Features.Reservations;
 
-namespace ShopHub.Inventory.Features.Checkout;
+namespace ShopHub.Inventory.Application.Features.Checkout;
 
 public sealed class InventoryCheckoutOperations(
     ReservationService reservationService)

@@ -6,7 +6,7 @@ using CustomerOrder = ShopHub.Order.Domain.Entities.Order;
 
 namespace ShopHub.UnitTests;
 
-internal sealed class CheckoutStore : IOrderUnitOfWork
+internal sealed class CheckoutStore : IOrderRepository, ICheckoutSagaRepository, IIntegrationEventPublisher, IUnitOfWork
 {
     public CustomerOrder Order { get; } = CustomerOrder.Create("customer", Guid.NewGuid(),
         new ShippingAddress("Demo Customer", "Main Street", "Sarajevo", "71000", "BA", "+38761123456"),

@@ -1,7 +1,8 @@
+using ShopHub.Order.Application.Features.Orders.Shared;
+using ShopHub.Order.Application.Features.Orders.CreateOrder;
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Correlation;
-using ShopHub.Order.Features.Orders.Shared;
 
 namespace ShopHub.Order.Features.Orders.CreateOrder;
 

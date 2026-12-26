@@ -1,4 +1,4 @@
-namespace ShopHub.Inventory.Features.Reservations;
+namespace ShopHub.Inventory.Application.Features.Reservations;
 
 public sealed class InventoryConcurrencyException(
     Exception innerException)

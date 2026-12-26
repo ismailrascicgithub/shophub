@@ -1,7 +1,7 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Contracts;
 using ShopHub.Catalog.Domain.Entities;
 
-namespace ShopHub.Catalog.Features.Products;
+namespace ShopHub.Catalog.Application.Features.Products;
 
 public interface IProductRepository
 {

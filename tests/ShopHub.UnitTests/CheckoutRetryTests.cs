@@ -1,8 +1,8 @@
+using ShopHub.Order.Application.Features.Checkout;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Application;
 using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Features.Checkout;
 
 namespace ShopHub.UnitTests;
 
@@ -13,10 +13,10 @@ public sealed class CheckoutRetryTests
 
     public CheckoutRetryTests()
     {
-        orchestrator = new CheckoutOrchestrator(store, NullLogger<CheckoutOrchestrator>.Instance);
+        orchestrator = new CheckoutOrchestrator(store, store, store, store, NullLogger<CheckoutOrchestrator>.Instance);
     }
 
-    private CheckoutRetry Recovery() => new(store, new CheckoutRecoveryOptions
+    private CheckoutRetry Recovery() => new(store, store, store, store, new CheckoutRecoveryOptions
     {
         MaxAutomaticAttempts = 1, RetryDelay = TimeSpan.Zero
     }, NullLogger<CheckoutRetry>.Instance);
@@ -84,7 +84,7 @@ public sealed class CheckoutRetryTests
     [Fact]
     public async Task CooldownBlocksPrematureRetry()
     {
-        var retry = new CheckoutRetry(store, new CheckoutRecoveryOptions
+        var retry = new CheckoutRetry(store, store, store, store, new CheckoutRecoveryOptions
         {
             RetryDelay = TimeSpan.FromMinutes(10)
         }, NullLogger<CheckoutRetry>.Instance);
@@ -116,7 +116,7 @@ public sealed class CheckoutRetryTests
     public async Task ConcurrencyConflictDoesNotFlushRetry()
     {
         var conflicting = new CheckoutStore { SaveFailure = new OrderConcurrencyException(new Exception()) };
-        var retry = new CheckoutRetry(conflicting, new CheckoutRecoveryOptions { RetryDelay = TimeSpan.Zero },
+        var retry = new CheckoutRetry(conflicting, conflicting, conflicting, conflicting, new CheckoutRecoveryOptions { RetryDelay = TimeSpan.Zero },
             NullLogger<CheckoutRetry>.Instance);
         Assert.False(await retry.TrySendAsync(conflicting.Order.Id, null, default));
         Assert.Empty(conflicting.Saved);

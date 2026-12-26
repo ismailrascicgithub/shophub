@@ -96,6 +96,14 @@ Domain projekti nemaju projektne ni paketne zavisnosti. Application sloj defini�
 
 Gateway ostaje zaseban infrastrukturni projekt bez direktnih zavisnosti od poslovnih mikroservisa.
 
+### Spremanje narudžbi i checkout poruka
+
+U Order servisu `IOrderRepository` upravlja narudžbama, a `ICheckoutSagaRepository` učitava i dodaje sage. `IIntegrationEventPublisher` predaje komande i događaje Wolverine Outboxu. `IUnitOfWork.SaveAsync` poziva `SaveChangesAndFlushMessagesAsync` nakon završetka poslovne operacije.
+
+Implementacije dijele jednu instancu `OrderSession` unutar istog DI scopea. Tako repozitoriji i izdavač poruka koriste isti `OrderDbContext` i Outbox. Promjene stanja i poruke za slanje spremaju se u istoj transakciji. Upiti za korisničke i administratorske prikaze ostaju u `IOrderReader`.
+
+Namespace svakog servisa prati naziv projekta i putanju unutar njega. Na primjer, `CheckoutOrchestrator` se nalazi u `ShopHub.Order.Application.Features.Checkout`, a Wolverine handler u `ShopHub.Order.Infrastructure.Features.Checkout`.
+
 ### Domenska pravila
 
 - `Basket` kontroliše izmjene stavki. Korpa može sadržavati do 50 različitih proizvoda, po 1–99 komada. Pri potvrdi narudžbe oduzimaju se kupljene količine. Promjena korpe i evidencija obrađene narudžbe spremaju se u istoj transakciji.

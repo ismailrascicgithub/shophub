@@ -4,10 +4,13 @@ using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Domain.Entities;
 using ShopHub.Order.Domain.Enums;
 
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Application.Features.Checkout;
 
 public sealed class CheckoutRetry(
-    IOrderUnitOfWork unitOfWork,
+    IOrderRepository orders,
+    ICheckoutSagaRepository sagas,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
     CheckoutRecoveryOptions options,
     ILogger<CheckoutRetry> logger)
 {
@@ -20,7 +23,7 @@ public sealed class CheckoutRetry(
     {
         var now = DateTimeOffset.UtcNow;
         var cutoff = now - options.RetryDelay;
-        var saga = await unitOfWork.LoadSagaAsync(orderId, cancellationToken, cutoff);
+        var saga = await sagas.LoadSagaAsync(orderId, cancellationToken, cutoff);
 
         if (saga is null || !CheckoutSaga.SupportsRecovery(saga.CurrentState) ||
             (expectedPhase.HasValue && expectedPhase.Value != saga.CurrentState))
@@ -40,41 +43,41 @@ public sealed class CheckoutRetry(
 
         if (cancel && saga.CurrentState == CheckoutSagaState.AwaitingStock)
         {
-            var pending = await unitOfWork.LoadOrderAsync(orderId, cancellationToken);
+            var pending = await orders.LoadOrderAsync(orderId, cancellationToken);
             if (pending is null || pending.Status != OrderStatus.Pending)
                 return false;
 
             const string reason = "Cancelled by administrator before payment.";
             pending.CancelBeforeReservation(reason);
             saga.MoveTo(CheckoutSagaState.AwaitingStock, CheckoutSagaState.Cancelled);
-            await unitOfWork.PublishAsync(new ReleaseStock(orderId, saga.CorrelationId, IfReserved: true));
-            await unitOfWork.PublishAsync(new OrderCancelled(orderId, reason, saga.CorrelationId));
+            await publisher.PublishAsync(new ReleaseStock(orderId, saga.CorrelationId, IfReserved: true));
+            await publisher.PublishAsync(new OrderCancelled(orderId, reason, saga.CorrelationId));
             return await SaveAsync(cancellationToken);
         }
 
-        var order = await unitOfWork.GetOrderSnapshotAsync(orderId, cancellationToken);
+        var order = await orders.GetOrderSnapshotAsync(orderId, cancellationToken);
         var correlationId = saga.CorrelationId;
         string operation;
         switch (saga.CurrentState)
         {
             case CheckoutSagaState.AwaitingStock when order.Status == OrderStatus.Pending:
-                await unitOfWork.PublishAsync(new ReserveStock(orderId, CheckoutOrchestrator.GetItems(order), correlationId));
+                await publisher.PublishAsync(new ReserveStock(orderId, CheckoutOrchestrator.GetItems(order), correlationId));
                 operation = "stock reservation";
                 break;
             case CheckoutSagaState.AwaitingStockCommit when order.Status == OrderStatus.PaymentSucceeded:
-                await unitOfWork.PublishAsync(new CommitStock(orderId, correlationId));
+                await publisher.PublishAsync(new CommitStock(orderId, correlationId));
                 operation = "stock confirmation";
                 break;
             case CheckoutSagaState.AwaitingStockRelease when order.Status == OrderStatus.Compensating:
-                await unitOfWork.PublishAsync(new ReleaseStock(orderId, correlationId));
+                await publisher.PublishAsync(new ReleaseStock(orderId, correlationId));
                 operation = "stock release";
                 break;
             case CheckoutSagaState.AwaitingPayment when order.Status == OrderStatus.PaymentProcessing:
                 if (cancel)
                     saga.RequestPaymentCancellation();
-                await unitOfWork.PublishAsync(new ProcessPayment(orderId, order.UserId,
+                await publisher.PublishAsync(new ProcessPayment(orderId, order.UserId,
                     order.TotalAmount, order.Currency,
-                    await unitOfWork.GetPaymentOutcomeAsync(orderId, cancellationToken) == PaymentOutcome.Failure, correlationId,
+                    await orders.GetPaymentOutcomeAsync(orderId, cancellationToken) == PaymentOutcome.Failure, correlationId,
                     saga.PaymentCancellationRequested));
                 operation = saga.PaymentCancellationRequested ? "payment cancellation" : "payment reconciliation";
                 break;

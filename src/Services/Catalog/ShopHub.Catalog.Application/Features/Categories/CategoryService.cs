@@ -1,9 +1,9 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Validation;
+using ShopHub.Catalog.Application.Contracts;
 using ShopHub.Catalog.Domain.Entities;
-using ShopHub.Catalog.Features.Products;
-using ShopHub.Catalog.Validation;
 
-namespace ShopHub.Catalog.Features.Categories;
+namespace ShopHub.Catalog.Application.Features.Categories;
 
 public sealed class CategoryService(
     ICategoryRepository categories,

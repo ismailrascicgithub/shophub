@@ -9,7 +9,7 @@ using ShopHub.Order.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace ShopHub.Order.Infrastructure.Infrastructure.Persistence.Migrations
+namespace ShopHub.Order.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(OrderDbContext))]
     [Migration("20261226144617_PaymentCancellationRequested")]

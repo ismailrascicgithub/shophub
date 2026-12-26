@@ -1,6 +1,6 @@
+using ShopHub.Identity.Application.Features.Profile.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Identity.Features.Profile.Shared;
 using ShopHub.Persistence.Extensions;
 
 namespace ShopHub.Identity.Infrastructure.Persistence;

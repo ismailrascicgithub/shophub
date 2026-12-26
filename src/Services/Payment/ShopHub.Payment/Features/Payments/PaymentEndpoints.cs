@@ -1,5 +1,5 @@
-using ShopHub.Common.Authentication;
 using ShopHub.Payment.Features.Payments.GetPayment;
+using ShopHub.Common.Authentication;
 
 namespace ShopHub.Payment.Features.Payments;
 

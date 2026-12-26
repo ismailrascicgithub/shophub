@@ -1,6 +1,6 @@
 using ShopHub.Basket.Application.Catalog;
 
-namespace ShopHub.Basket.Features.Baskets;
+namespace ShopHub.Basket.Application.Features.Baskets;
 
 public sealed class BasketResponseService(
     IBasketRepository repository,

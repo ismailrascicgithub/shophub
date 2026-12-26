@@ -1,6 +1,6 @@
-using ShopHub.Identity.Features.Profile.Shared;
+using ShopHub.Identity.Application.Features.Profile.Shared;
 
-namespace ShopHub.Identity.Features.Profile.UpdateProfile;
+namespace ShopHub.Identity.Application.Features.Profile.UpdateProfile;
 
 public static class UpdateProfileValidator
 {

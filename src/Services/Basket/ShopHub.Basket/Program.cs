@@ -1,4 +1,5 @@
-﻿using ShopHub.Basket.Features.Baskets;
+﻿using ShopHub.Basket.Application.Features.Baskets;
+using ShopHub.Basket.Features.Baskets;
 using ShopHub.Basket.Infrastructure.Catalog;
 using ShopHub.Basket.Infrastructure.Messaging;
 using ShopHub.Basket.Infrastructure.Persistence;

@@ -1,10 +1,10 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Features.Categories;
+using ShopHub.Catalog.Application.Validation;
+using ShopHub.Catalog.Application.Contracts;
 using ShopHub.Catalog.Domain.ValueObjects;
 using ShopHub.Catalog.Domain.Entities;
-using ShopHub.Catalog.Features.Categories;
-using ShopHub.Catalog.Validation;
 
-namespace ShopHub.Catalog.Features.Products;
+namespace ShopHub.Catalog.Application.Features.Products;
 
 public sealed class ProductService(
     IProductRepository products,

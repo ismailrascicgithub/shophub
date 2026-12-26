@@ -2,7 +2,7 @@ using ShopHub.Order.Domain.Entities;
 using ShopHub.Order.Domain.Enums;
 using ShopHub.Order.Infrastructure.Persistence;
 
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Infrastructure.Features.Checkout;
 
 public static class CheckoutRecoveryQueries
 {

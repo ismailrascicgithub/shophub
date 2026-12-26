@@ -1,4 +1,4 @@
-namespace ShopHub.Payment.Features.Payments.ProcessPayment;
+namespace ShopHub.Payment.Application.Features.Payments.ProcessPayment;
 
 public sealed record ProcessPaymentCommand(
     Guid OrderId,

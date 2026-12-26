@@ -1,8 +1,8 @@
+using ShopHub.Order.Application.Features.Checkout;
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Exceptions;
 using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Features.Checkout;
 
 namespace ShopHub.Order.Features.AdminOrders;
 

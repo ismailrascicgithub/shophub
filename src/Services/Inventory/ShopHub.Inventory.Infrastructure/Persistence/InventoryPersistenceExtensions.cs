@@ -1,7 +1,7 @@
+using ShopHub.Inventory.Application.Features.Stock;
+using ShopHub.Inventory.Application.Features.Reservations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Inventory.Features.Reservations;
-using ShopHub.Inventory.Features.Stock;
 using ShopHub.Persistence.Extensions;
 
 namespace ShopHub.Inventory.Infrastructure.Persistence;

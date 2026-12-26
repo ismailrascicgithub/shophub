@@ -1,7 +1,7 @@
+using ShopHub.Order.Application.Features.Orders.Shared;
 using ShopHub.Order.Application;
 using System.Security.Claims;
 using ShopHub.Common.Authentication;
-using ShopHub.Order.Features.Orders.Shared;
 
 namespace ShopHub.Order.Features.Orders.GetOrderById;
 

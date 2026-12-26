@@ -1,4 +1,4 @@
-namespace ShopHub.Inventory.Features.Checkout;
+namespace ShopHub.Inventory.Application.Features.Checkout;
 
 public sealed record InventoryCheckoutResult(
     bool IsSuccessful,

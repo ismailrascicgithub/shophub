@@ -1,9 +1,9 @@
+using ShopHub.Inventory.Application.Features.Stock;
+using ShopHub.Inventory.Application.Features.Reservations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
-using ShopHub.Inventory.Features.Reservations;
-using ShopHub.Inventory.Features.Stock;
 
 namespace ShopHub.Inventory.Infrastructure.Persistence;
 

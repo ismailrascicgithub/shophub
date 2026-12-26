@@ -1,8 +1,8 @@
+using ShopHub.Order.Application.Features.Orders.Shared;
+using ShopHub.Order.Application.Features.Checkout;
+using ShopHub.Order.Application.Features.AdminOrders;
 using ShopHub.Order.Domain.Entities;
 using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Features.AdminOrders;
-using ShopHub.Order.Features.Checkout;
-using ShopHub.Order.Features.Orders.Shared;
 
 namespace ShopHub.Order.Application;
 

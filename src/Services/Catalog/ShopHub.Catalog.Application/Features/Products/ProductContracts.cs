@@ -1,4 +1,4 @@
-namespace ShopHub.Catalog.Features.Products;
+namespace ShopHub.Catalog.Application.Features.Products;
 
 public sealed record CreateProductRequest(
     Guid CategoryId,

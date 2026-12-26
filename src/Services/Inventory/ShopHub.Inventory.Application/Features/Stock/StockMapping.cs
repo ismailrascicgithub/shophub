@@ -1,6 +1,6 @@
 using ShopHub.Inventory.Domain.Entities;
 
-namespace ShopHub.Inventory.Features.Stock;
+namespace ShopHub.Inventory.Application.Features.Stock;
 
 internal static class StockMapping
 {

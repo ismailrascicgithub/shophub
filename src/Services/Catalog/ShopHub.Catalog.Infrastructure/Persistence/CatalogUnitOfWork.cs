@@ -1,5 +1,5 @@
+using ShopHub.Catalog.Application.Contracts;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Catalog.Contracts;
 
 namespace ShopHub.Catalog.Infrastructure.Persistence;
 

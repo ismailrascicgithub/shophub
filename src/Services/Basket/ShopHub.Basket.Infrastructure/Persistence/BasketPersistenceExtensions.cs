@@ -1,7 +1,7 @@
+using ShopHub.Basket.Application.Features.Checkout;
+using ShopHub.Basket.Application.Features.Baskets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Basket.Features.Baskets;
-using ShopHub.Basket.Features.Checkout;
 using ShopHub.Persistence.Extensions;
 
 namespace ShopHub.Basket.Infrastructure.Persistence;

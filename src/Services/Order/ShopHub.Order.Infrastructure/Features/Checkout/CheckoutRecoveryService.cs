@@ -1,3 +1,5 @@
+using ShopHub.Order.Infrastructure.Features.Checkout;
+using ShopHub.Order.Application.Features.Checkout;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -5,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ShopHub.Order.Infrastructure.Persistence;
 
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Infrastructure.Features.Checkout;
 
 public sealed class CheckoutRecoveryService(
     IServiceScopeFactory scopeFactory,

@@ -1,9 +1,10 @@
+using ShopHub.Inventory.Application;
 using Microsoft.Extensions.Logging;
 using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
 using ShopHub.Inventory.Domain.Enums;
 
-namespace ShopHub.Inventory.Features.Reservations;
+namespace ShopHub.Inventory.Application.Features.Reservations;
 
 public sealed class ReservationService(
     IReservationStore store,

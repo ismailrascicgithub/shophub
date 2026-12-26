@@ -1,9 +1,9 @@
+using ShopHub.Order.Application.Features.Orders.CreateOrder;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Application;
 using ShopHub.Order.Application.Clients;
 using ShopHub.Order.Domain;
-using ShopHub.Order.Features.Orders.CreateOrder;
 
 namespace ShopHub.UnitTests;
 
@@ -17,7 +17,7 @@ public sealed class CreateOrderHandlerTests
         "Success", [new(clients.ProductId, 1, 100m)]);
 
     private CreateOrderHandler Handler(CheckoutStore target) =>
-        new(target, clients, clients, NullLogger<CreateOrderHandler>.Instance);
+        new(target, target, target, clients, clients, NullLogger<CreateOrderHandler>.Instance);
 
     [Fact]
     public async Task RepeatedCheckoutReturnsOriginalWithoutReloadingBasketOrPublishingAgain()

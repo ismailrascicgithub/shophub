@@ -1,7 +1,7 @@
-﻿using ShopHub.Identity.Domain.Entities;
-using ShopHub.Identity.Features.Profile.UpdateProfile;
+﻿using ShopHub.Identity.Application.Features.Profile.UpdateProfile;
+using ShopHub.Identity.Domain.Entities;
 
-namespace ShopHub.Identity.Features.Profile.Shared;
+namespace ShopHub.Identity.Application.Features.Profile.Shared;
 
 public sealed class UserProfileService(IUserProfileRepository repository)
 {

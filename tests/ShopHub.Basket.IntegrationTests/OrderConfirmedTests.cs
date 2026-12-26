@@ -1,10 +1,10 @@
+using ShopHub.Basket.Application.Features.Checkout;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Basket.Domain.Entities;
-using ShopHub.Basket.Features.Checkout;
 using ShopHub.Basket.Infrastructure.Messaging;
 using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Contracts.Checkout.V1;

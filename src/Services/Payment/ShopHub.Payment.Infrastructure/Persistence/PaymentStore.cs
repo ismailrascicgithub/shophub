@@ -1,6 +1,6 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Payment.Features.Payments.Shared;
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
 
 namespace ShopHub.Payment.Infrastructure.Persistence;

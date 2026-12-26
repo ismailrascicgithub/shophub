@@ -1,6 +1,6 @@
 using ShopHub.Inventory.Domain.Entities;
 
-namespace ShopHub.Inventory.Features.Reservations;
+namespace ShopHub.Inventory.Application.Features.Reservations;
 
 public interface IReservationStore
 {

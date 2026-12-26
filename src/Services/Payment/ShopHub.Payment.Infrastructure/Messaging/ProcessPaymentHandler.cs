@@ -1,9 +1,10 @@
+using ShopHub.Payment.Application.Features.Payments.ProcessPayment;
 using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Payment.Application.Provider;
 using Wolverine;
 
-namespace ShopHub.Payment.Features.Payments.ProcessPayment;
+namespace ShopHub.Payment.Infrastructure.Messaging;
 
 public static class ProcessPaymentHandler
 {

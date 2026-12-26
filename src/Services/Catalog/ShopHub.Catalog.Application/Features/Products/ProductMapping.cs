@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using ShopHub.Catalog.Domain.Entities;
 
-namespace ShopHub.Catalog.Features.Products;
+namespace ShopHub.Catalog.Application.Features.Products;
 
 public static class ProductMapping
 {

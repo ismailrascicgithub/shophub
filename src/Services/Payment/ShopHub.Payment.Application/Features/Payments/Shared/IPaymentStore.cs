@@ -1,6 +1,6 @@
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
 
-namespace ShopHub.Payment.Features.Payments.Shared;
+namespace ShopHub.Payment.Application.Features.Payments.Shared;
 
 public interface IPaymentStore
 {

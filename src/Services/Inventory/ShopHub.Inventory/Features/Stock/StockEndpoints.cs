@@ -1,3 +1,4 @@
+using ShopHub.Inventory.Application.Features.Stock;
 namespace ShopHub.Inventory.Features.Stock;
 using ShopHub.Common.Authentication;
 

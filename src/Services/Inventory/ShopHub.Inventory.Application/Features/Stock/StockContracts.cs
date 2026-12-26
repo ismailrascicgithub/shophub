@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace ShopHub.Inventory.Features.Stock;
+namespace ShopHub.Inventory.Application.Features.Stock;
 
 [JsonUnmappedMemberHandling(
     JsonUnmappedMemberHandling.Disallow)]

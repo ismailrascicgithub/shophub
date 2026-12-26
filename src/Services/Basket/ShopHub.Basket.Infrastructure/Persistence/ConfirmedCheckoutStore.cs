@@ -1,6 +1,6 @@
+using ShopHub.Basket.Application.Features.Checkout;
 using Microsoft.EntityFrameworkCore;
 using ShopHub.Basket.Domain.Entities;
-using ShopHub.Basket.Features.Checkout;
 using ShopHub.Contracts.Checkout.V1;
 
 namespace ShopHub.Basket.Infrastructure.Persistence;

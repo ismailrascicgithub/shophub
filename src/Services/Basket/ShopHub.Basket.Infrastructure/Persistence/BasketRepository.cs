@@ -1,5 +1,5 @@
+using ShopHub.Basket.Application.Features.Baskets;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Basket.Features.Baskets;
 
 namespace ShopHub.Basket.Infrastructure.Persistence;
 

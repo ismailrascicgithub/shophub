@@ -1,6 +1,6 @@
 using ShopHub.Contracts.Checkout.V1;
 
-namespace ShopHub.Inventory.Features.Checkout;
+namespace ShopHub.Inventory.Application.Features.Checkout;
 
 public interface IInventoryCheckoutOperations
 {

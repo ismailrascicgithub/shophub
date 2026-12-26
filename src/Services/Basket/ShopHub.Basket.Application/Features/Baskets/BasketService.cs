@@ -2,7 +2,7 @@ using ShopHub.Basket.Application.Catalog;
 using ShopHub.Basket.Domain;
 using CustomerBasket = ShopHub.Basket.Domain.Entities.Basket;
 
-namespace ShopHub.Basket.Features.Baskets;
+namespace ShopHub.Basket.Application.Features.Baskets;
 
 public sealed class BasketService(IBasketRepository repository, ICatalogClient catalogClient)
 {

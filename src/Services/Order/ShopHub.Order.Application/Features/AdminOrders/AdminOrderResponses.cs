@@ -1,4 +1,4 @@
-namespace ShopHub.Order.Features.AdminOrders;
+namespace ShopHub.Order.Application.Features.AdminOrders;
 
 public sealed record AdminOrderSummaryResponse(
     Guid Id,

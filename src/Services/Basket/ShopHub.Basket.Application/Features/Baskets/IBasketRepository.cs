@@ -1,4 +1,4 @@
-namespace ShopHub.Basket.Features.Baskets;
+namespace ShopHub.Basket.Application.Features.Baskets;
 
 public interface IBasketRepository
 {

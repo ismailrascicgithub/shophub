@@ -1,4 +1,4 @@
-namespace ShopHub.Inventory;
+namespace ShopHub.Inventory.Application;
 
 public sealed class StockNotFoundException(string resource, Guid resourceId) : Exception
 {

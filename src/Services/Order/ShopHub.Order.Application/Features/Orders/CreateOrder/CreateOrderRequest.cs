@@ -1,4 +1,4 @@
-namespace ShopHub.Order.Features.Orders.CreateOrder;
+namespace ShopHub.Order.Application.Features.Orders.CreateOrder;
 
 public sealed record CreateOrderRequest(
     Guid CheckoutId,

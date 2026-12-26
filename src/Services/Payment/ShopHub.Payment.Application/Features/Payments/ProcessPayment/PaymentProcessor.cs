@@ -1,10 +1,10 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
 using Microsoft.Extensions.Logging;
 using ShopHub.Payment.Domain.Enums;
-using ShopHub.Payment.Features.Payments.Shared;
 using ShopHub.Payment.Application.Provider;
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
 
-namespace ShopHub.Payment.Features.Payments.ProcessPayment;
+namespace ShopHub.Payment.Application.Features.Payments.ProcessPayment;
 
 public sealed class PaymentProcessor(
     IPaymentStore store,

@@ -1,6 +1,6 @@
-using ShopHub.Payment.Features.Payments.Shared;
+using ShopHub.Payment.Application.Features.Payments.Shared;
 
-namespace ShopHub.Payment.Features.Payments.GetPayment;
+namespace ShopHub.Payment.Application.Features.Payments.GetPayment;
 
 public sealed class GetPaymentQuery(IPaymentStore store)
 {

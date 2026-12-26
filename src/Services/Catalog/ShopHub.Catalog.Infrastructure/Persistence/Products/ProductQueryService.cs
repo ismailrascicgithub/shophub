@@ -1,9 +1,10 @@
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Contracts;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Catalog.Contracts;
 using ShopHub.Catalog.Domain.Entities;
 using ShopHub.Catalog.Infrastructure.Persistence;
 
-namespace ShopHub.Catalog.Features.Products;
+namespace ShopHub.Catalog.Infrastructure.Persistence.Products;
 
 internal static class ProductQueryService
 {

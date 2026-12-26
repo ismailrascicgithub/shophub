@@ -1,5 +1,5 @@
+using ShopHub.Identity.Application.Features.Profile.Shared;
 using System.Security.Claims;
-using ShopHub.Identity.Features.Profile.Shared;
 
 namespace ShopHub.Identity.Features.Profile.GetProfile;
 

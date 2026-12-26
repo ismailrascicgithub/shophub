@@ -1,14 +1,17 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
+using ShopHub.Payment.Application.Features.Payments.ProcessPayment;
+using ShopHub.Payment.Infrastructure.Messaging;
 using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using ShopHub.Contracts.Checkout.V1;
-using ShopHub.Payment.Features.Payments.Shared;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ShopHub.Payment.Application.Provider;
-using ShopHub.Payment.Features.Payments.ProcessPayment;
 using ShopHub.Payment.Infrastructure.Payments;
 using ShopHub.Payment.Infrastructure.Persistence;
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
@@ -40,28 +43,24 @@ public sealed class PaymentRecoveryTests
     {
         var database = await PrepareAsync();
         var failed = new TaskCompletionSource<PaymentFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var host = Host.CreateDefaultBuilder()
-            .ConfigureServices(services =>
-            {
-                services.AddSingleton(database);
-                services.AddScoped<PaymentDbContext>();
-                services.AddScoped<IPaymentStore, PaymentStore>();
-                services.AddScoped<PaymentProcessor>();
-                services.AddScoped<IPaymentProvider, SimulatedPaymentProvider>();
-                services.AddSingleton(Options.Create(new PaymentSimulationOptions { DelayMilliseconds = 5000 }));
-                services.AddSingleton(TimeProvider.System);
-                services.AddSingleton(new PaymentProcessingOptions
-                {
-                    ProviderTimeout = TimeSpan.FromSeconds(1),
-                    PendingTimeout = TimeSpan.FromSeconds(2)
-                });
-                services.AddSingleton(failed);
-            })
-            .UseWolverine(options =>
-            {
-                options.Discovery.IncludeAssembly(typeof(ProcessPaymentHandler).Assembly);
-                options.Discovery.IncludeType(typeof(FailureHandler));
-            }).Build();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Configuration["ConnectionStrings:Database"] =
+            Environment.GetEnvironmentVariable("SHOPHUB_PAYMENT_TEST_CONNECTION");
+        builder.Configuration["PaymentSimulation:DelayMilliseconds"] = "5000";
+        builder.Configuration["PaymentProcessing:ProviderTimeout"] = "00:00:01";
+        builder.Configuration["PaymentProcessing:PendingTimeout"] = "00:00:02";
+        builder.AddPaymentPersistence();
+        builder.AddPaymentSimulation();
+        builder.Services.AddScoped<PaymentProcessor>();
+        builder.Services.AddSingleton(failed);
+        builder.Host.UseWolverine(options =>
+        {
+            options.UseEntityFrameworkCoreTransactions();
+            options.Discovery.IncludeAssembly(typeof(ProcessPaymentHandler).Assembly);
+            options.Discovery.IncludeType(typeof(FailureHandler));
+        });
+        await using var host = builder.Build();
 
         await host.StartAsync();
         try

@@ -1,8 +1,8 @@
+using ShopHub.Order.Application.Features.Checkout;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Application;
 using ShopHub.Order.Domain.Enums;
-using ShopHub.Order.Features.Checkout;
 
 namespace ShopHub.UnitTests;
 
@@ -13,7 +13,7 @@ public sealed class CheckoutOrchestratorTests
 
     public CheckoutOrchestratorTests()
     {
-        orchestrator = new CheckoutOrchestrator(store, NullLogger<CheckoutOrchestrator>.Instance);
+        orchestrator = new CheckoutOrchestrator(store, store, store, store, NullLogger<CheckoutOrchestrator>.Instance);
     }
 
     [Fact]

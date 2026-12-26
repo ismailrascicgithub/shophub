@@ -1,7 +1,7 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
+using ShopHub.Payment.Application.Features.Payments.ProcessPayment;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Payment.Application.Provider;
-using ShopHub.Payment.Features.Payments.ProcessPayment;
-using ShopHub.Payment.Features.Payments.Shared;
 using OrderPayment = ShopHub.Payment.Domain.Entities.Payment;
 
 namespace ShopHub.UnitTests;
