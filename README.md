@@ -195,6 +195,7 @@ Narudžbe čuvaju historijske podatke o proizvodima i cijenama. Kod neuspješnog
 - **Optimistic concurrency:** zaštita konkurentnih izmjena korpe i zaliha.
 - **Duplicate checkout protection:** CheckoutId i verzija korpe sprečavaju dupliciranje aktivnih narudžbi za istu korpu.
 - **Automatic recovery:** ponovno slanje komandi u fazama `AwaitingStock`, `AwaitingPayment`, `AwaitingStockCommit` i `AwaitingStockRelease`.
+- Ako `StockReserved` stigne nakon otkazivanja, Order šalje `ReleaseStock` bez promjene stanja narudžbe. Inventory oslobađa rezervaciju samo jednom. Duplikati tokom plaćanja ili nakon potvrde narudžbe ne pokreću oslobađanje.
 - **Manual recovery:** administrator može pokrenuti dozvoljeni retry nakon iscrpljivanja automatskih pokušaja i prelaska u prikaz *Needs review*.
 
 ### Oporavak prekinutog plaćanja

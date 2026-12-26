@@ -8,6 +8,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/Services/Order/ShopHub.Order.Domain/ShopHub.Order.Domain.csproj" />
+    <ProjectReference Include="../../src/Services/Order/ShopHub.Order.Application/ShopHub.Order.Application.csproj" />
     <ProjectReference Include="../../src/Services/Inventory/ShopHub.Inventory.Domain/ShopHub.Inventory.Domain.csproj" />
     <ProjectReference Include="../../src/Services/Payment/ShopHub.Payment.Application/ShopHub.Payment.Application.csproj" />
     <ProjectReference Include="../../src/Services/Basket/ShopHub.Basket.Domain/ShopHub.Basket.Domain.csproj" />

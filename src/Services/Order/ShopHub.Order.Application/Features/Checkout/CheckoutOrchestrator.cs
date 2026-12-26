@@ -71,7 +71,17 @@ public sealed class CheckoutOrchestrator(
                             PaymentOutcome.Failure,
                         saga.CorrelationId));
             },
-            cancellationToken);
+            cancellationToken,
+            onCancelled: ReleaseLateReservationAsync);
+    }
+
+    private async Task ReleaseLateReservationAsync(CheckoutSaga saga, CancellationToken cancellationToken)
+    {
+        await unitOfWork.PublishAsync(new ReleaseStock(saga.OrderId, saga.CorrelationId));
+        await unitOfWork.SaveAsync(cancellationToken);
+
+        logger.LogInformation("Requested release of a late reservation for cancelled order {OrderId}",
+            saga.OrderId);
     }
 
     public Task HandleAsync(
@@ -186,7 +196,8 @@ public sealed class CheckoutOrchestrator(
         CheckoutSagaState expectedState,
         CheckoutSagaState nextState,
         Func<OrderEntity, CheckoutSaga, Task> operation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CheckoutSaga, CancellationToken, Task>? onCancelled = null)
     {
         var saga = await unitOfWork.LoadSagaAsync(orderId, cancellationToken)
             ?? throw new OrderNotFoundException(
@@ -202,6 +213,12 @@ public sealed class CheckoutOrchestrator(
 
         if (!saga.IsInState(expectedState))
         {
+            if (onCancelled is not null && saga.IsInState(CheckoutSagaState.Cancelled))
+            {
+                await onCancelled(saga, cancellationToken);
+                return;
+            }
+
             logger.LogWarning(
                 "Ignoring message for saga in state {CurrentState}; " +
                 "expected {ExpectedState}",
