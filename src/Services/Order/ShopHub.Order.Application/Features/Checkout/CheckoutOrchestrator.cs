@@ -12,6 +12,7 @@ public sealed class CheckoutOrchestrator(
     ICheckoutSagaRepository sagas,
     IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
+    CheckoutRecoveryOptions options,
     ILogger<CheckoutOrchestrator> logger)
 {
     public async Task StartAsync(
@@ -71,7 +72,8 @@ public sealed class CheckoutOrchestrator(
                         order.TotalAmount,
                         order.Currency,
                         await orders.GetPaymentOutcomeAsync(order.Id, cancellationToken) == PaymentOutcome.Failure,
-                        saga.CorrelationId));
+                        saga.CorrelationId,
+                        ChargeBefore: options.ChargeBefore(DateTimeOffset.UtcNow, 0)));
             },
             cancellationToken,
             onCancelled: ReleaseLateReservationAsync);

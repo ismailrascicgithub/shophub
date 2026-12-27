@@ -39,6 +39,18 @@ public sealed class PaymentRecoveryTests
             NullLogger<SimulatedPaymentProvider>.Instance);
 
     [Fact]
+    public async Task ProviderRejectsExpiredChargeAtWriteAndAcceptsFreshPermissionOnce()
+    {
+        var provider = Provider(await PrepareAsync());
+        var expired = new PaymentProviderRequest(Guid.NewGuid(), Guid.NewGuid(), 25m, "BAM", false, default);
+        Assert.Equal(PaymentProviderStatus.Missing, (await provider.ProcessAsync(expired, default)).Status);
+        var fresh = expired with { ChargeBefore = DateTimeOffset.UtcNow.AddMinutes(1) };
+        var paid = await provider.ProcessAsync(fresh, default);
+        Assert.Equal(PaymentProviderStatus.Succeeded, paid.Status);
+        Assert.Equal(paid, await provider.ProcessAsync(expired, default));
+    }
+
+    [Fact]
     public async Task TimedOutProviderSchedulesReconciliationAndPublishesFailure()
     {
         var database = await PrepareAsync();
@@ -67,7 +79,7 @@ public sealed class PaymentRecoveryTests
         {
             var orderId = Guid.NewGuid();
             await host.Services.GetRequiredService<IMessageBus>().SendAsync(
-                new ProcessPayment(orderId, "customer", 25m, "BAM", false, "timeout-test"));
+                new ProcessPayment(orderId, "customer", 25m, "BAM", false, "timeout-test", ChargeBefore: DateTimeOffset.UtcNow.AddMinutes(1)));
             var message = await failed.Task.WaitAsync(TimeSpan.FromSeconds(15));
             Assert.Equal(orderId, message.OrderId);
             Assert.Equal("Payment timed out.", message.Reason);
@@ -92,18 +104,18 @@ public sealed class PaymentRecoveryTests
     public async Task SimulationChoiceSurvivesReloadAndCannotChangeDuringRetry()
     {
         var database = await PrepareAsync();
-        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 25m, "BAM", true);
+        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 25m, "BAM", true, DateTimeOffset.MaxValue);
         await using (var first = new PaymentDbContext(database))
         {
             var processor = new PaymentProcessor(new PaymentStore(first), Provider(database),
                 TimeProvider.System, new(), NullLogger<PaymentProcessor>.Instance);
-            Assert.Equal("Failed", (await processor.ProcessAsync(command, default)).Status);
+            Assert.Equal("Failed", (await processor.ProcessAsync(command, default))!.Status);
         }
 
         await using var second = new PaymentDbContext(database);
         var retry = new PaymentProcessor(new PaymentStore(second), Provider(database),
             TimeProvider.System, new(), NullLogger<PaymentProcessor>.Instance);
-        Assert.Equal("Failed", (await retry.ProcessAsync(command, default)).Status);
+        Assert.Equal("Failed", (await retry.ProcessAsync(command, default))!.Status);
         await Assert.ThrowsAsync<PaymentConflictException>(() =>
             retry.ProcessAsync(command with { SimulateFailure = false }, default));
     }
@@ -120,14 +132,14 @@ public sealed class PaymentRecoveryTests
         }
 
         var charge = await Provider(database).ProcessAsync(
-            new(payment.Id, payment.OrderId, 25m, "BAM", false), default);
+            new(payment.Id, payment.OrderId, 25m, "BAM", false, DateTimeOffset.MaxValue), default);
 
         await using var restarted = new PaymentDbContext(database);
         var processor = new PaymentProcessor(new PaymentStore(restarted), Provider(database),
             TimeProvider.System, new(), NullLogger<PaymentProcessor>.Instance);
-        var result = await processor.ProcessAsync(new(payment.OrderId, "user", 25m, "BAM", false), default);
+        var result = await processor.ProcessAsync(new(payment.OrderId, "user", 25m, "BAM", false, DateTimeOffset.MinValue), default);
 
-        Assert.Equal("Succeeded", result.Status);
+        Assert.Equal("Succeeded", result!.Status);
         Assert.Equal(charge.TransactionReference, result.TransactionReference);
         await using var verification = new PaymentDbContext(database);
         Assert.Equal(charge.TransactionReference,
@@ -138,7 +150,7 @@ public sealed class PaymentRecoveryTests
     public async Task ConcurrentExecutionAndCancellationKeepOnePermanentOutcome()
     {
         var database = await PrepareAsync();
-        var request = new PaymentProviderRequest(Guid.NewGuid(), Guid.NewGuid(), 25m, "BAM", false);
+        var request = new PaymentProviderRequest(Guid.NewGuid(), Guid.NewGuid(), 25m, "BAM", false, DateTimeOffset.MaxValue);
         var results = await Task.WhenAll(
             Provider(database).ProcessAsync(request, default),
             Provider(database).CancelAsync(request.PaymentId, default),
@@ -153,7 +165,7 @@ public sealed class PaymentRecoveryTests
     public async Task CancellationPreventsLateCharge()
     {
         var database = await PrepareAsync();
-        var request = new PaymentProviderRequest(Guid.NewGuid(), Guid.NewGuid(), 25m, "BAM", false);
+        var request = new PaymentProviderRequest(Guid.NewGuid(), Guid.NewGuid(), 25m, "BAM", false, DateTimeOffset.MaxValue);
         var cancelled = await Provider(database).CancelAsync(request.PaymentId, default);
         Assert.Equal(PaymentProviderStatus.Failed, cancelled.Status);
         Assert.Equal(cancelled, await Provider(database).ProcessAsync(request, default));

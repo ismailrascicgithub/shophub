@@ -219,6 +219,20 @@ Uz `POST /api/orders` klijent šalje `expectedItems` sa poljima `productId`, `qu
 
 Catalog vraća `rowVersion` u heksadecimalnom obliku. Klijent šalje tu vrijednost u tijelu PUT zahtjeva i kao parametar `?rowVersion=...` pri deaktiviranju proizvoda. Nakon HTTP 409 treba ponovo otvoriti proizvod i pregledati izmjene.
 
+### Više narudžbi dok Payment nije dostupan
+
+Nakon što Order vrati identifikator narudžbe, kupac može izmijeniti korpu i poslati novu narudžbu. Ako rezultat slanja nije poznat, frontend čuva originalni `CheckoutId` i stavke za sigurno ponavljanje. Ista verzija korpe ostaje zaštićena od duplog checkouta.
+
+Svaka nova narudžba obuhvata **sve prikazane stavke**. Ako kupac prvo naruči jedan proizvod, a zatim poveća količinu na dva i ponovo naruči, potvrda obje narudžbe ukupno naplaćuje tri komada. Svaka narudžba ima svoju rezervaciju, iznos i brojač pokušaja. Potvrda oduzima kupljene količine iz trenutne korpe.
+
+### Dozvola za naplatu i Needs review
+
+Svaka poruka `ProcessPayment` nosi UTC rok `ChargeBefore`. Order ga računa prema preostalim automatskim pokušajima i posljednjem intervalu čekanja. Uz zadane postavke to su najviše 40 sekundi za početnu poruku, zatim 30, 20 i 10 sekundi za ponavljanja. Nakon 3/3 i posljednjeg intervala od 10 sekundi sve automatske dozvole su istekle.
+
+Ako se Payment tada pokrene, stare poruke ne kreiraju plaćanje. U detaljima narudžbe administrator može izabrati **Retry payment**. Samo ta narudžba dobija novi interval od 10 sekundi. Ako Payment ostane ugašen, potreban je novi ručni pokušaj. Brojač automatskih pokušaja se ne resetuje. Već pokrenuta plaćanja i dalje se provjeravaju i mogu završiti potvrdom ili kompenzacijom.
+
+Order, Payment i SQL Server trebaju usklađene satove. Ne skraćuj interval ili broj pokušaja dok postoje važeće dozvole. Ažuriraj Order i Payment zajedno jer novi Payment tretira poruke bez roka kao istekle. Simulirani provajder provjerava rok u samoj SQL naredbi za upis transakcije.
+
 ### Otkazivanje iz Needs review
 
 Administrator šalje `POST /api/admin/orders/{id}/cancel?phase={phase}`. Order provjerava da faza i dalje odgovara prikazu i da je narudžba u stanju *Needs review*. HTTP 202 označava prihvaćen zahtjev. Konačan status je vidljiv u detaljima narudžbe.
@@ -361,7 +375,7 @@ Prošireni scenariji:
 .\scripts\test-checkout.ps1 -VerifyReview -VerifyPhaseRecovery
 ```
 
-Skripta provjerava uspješan checkout, konkurentne zahtjeve, zaštitu od duplikata, recovery rezervacije, plaćanja i zaliha te administratorski retry. Prošireni testovi mogu trajati više minuta. Skripta privremeno pauzira servise i ostavlja testne narudžbe u lokalnim bazama. Ne pokretati je u produkciji.
+Skripta provjerava uspješan checkout, konkurentne zahtjeve, zaštitu od duplikata, recovery rezervacije, plaćanja i zaliha te administratorski retry. Uz oba prekidača dodatno zaustavlja Payment, kreira tri verzije korpe i čeka da sve tri narudžbe dođu u Needs review. Nakon pokretanja provjerava da nema novih naplata, ponavlja samo drugu narudžbu i otkazuje preostale dvije. Prošireni testovi mogu trajati više minuta. Skripta privremeno pauzira servise i ostavlja testne narudžbe u lokalnim bazama. Ne pokretati je u produkciji.
 
 ## Sigurnost
 

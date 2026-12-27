@@ -78,7 +78,8 @@ public sealed class CheckoutRetry(
                 await publisher.PublishAsync(new ProcessPayment(orderId, order.UserId,
                     order.TotalAmount, order.Currency,
                     await orders.GetPaymentOutcomeAsync(orderId, cancellationToken) == PaymentOutcome.Failure, correlationId,
-                    saga.PaymentCancellationRequested));
+                    saga.PaymentCancellationRequested,
+                    options.ChargeBefore(now, saga.AutomaticRecoveryAttempts + (automatic ? 1 : 0))));
                 operation = saga.PaymentCancellationRequested ? "payment cancellation" : "payment reconciliation";
                 break;
             default:

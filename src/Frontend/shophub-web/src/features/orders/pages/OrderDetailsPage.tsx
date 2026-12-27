@@ -45,11 +45,6 @@ import {
   isTerminalOrderStatus,
 } from '../types/orderStatus'
 
-import {
-  clearCheckoutAttempt,
-  readCheckoutAttempt,
-} from '../../checkout/api/checkoutAttempt'
-
 import { OrderStatusChip }
   from '../components/OrderStatusChip'
 
@@ -131,12 +126,6 @@ function OrderDetailsContent({
     }
 
     finalizedOrder.current = order.id
-
-    const attempt = readCheckoutAttempt(userId)
-
-    if (attempt?.orderId === order.id) {
-      clearCheckoutAttempt(userId)
-    }
 
     void queryClient.invalidateQueries({
       queryKey: basketKeys.current(userId),

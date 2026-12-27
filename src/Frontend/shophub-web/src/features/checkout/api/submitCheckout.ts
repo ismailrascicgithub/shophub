@@ -14,7 +14,6 @@ import {
   createFingerprint,
   readCheckoutAttempt,
   saveCheckoutAttempt,
-  associateCheckoutOrder,
   clearCheckoutAttempt,
 } from './checkoutAttempt'
 
@@ -76,7 +75,7 @@ export async function submitCheckout(
       const existingOrderId =
         'orderId' in error.problem ? error.problem.orderId : undefined
       if (typeof existingOrderId === 'string' && existingOrderId) {
-        associateCheckoutOrder(userId, existingOrderId)
+        clearCheckoutAttempt(userId)
         return { orderId: existingOrderId }
       }
       clearCheckoutAttempt(userId)
@@ -97,10 +96,8 @@ export async function submitCheckout(
     )
   }
 
-  associateCheckoutOrder(
-    userId,
-    orderId,
-  )
+  // Only an uncertain POST outcome needs to keep the original checkout ID.
+  clearCheckoutAttempt(userId)
 
   return { orderId }
 }

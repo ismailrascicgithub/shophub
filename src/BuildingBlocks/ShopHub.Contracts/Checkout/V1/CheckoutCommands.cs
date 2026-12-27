@@ -12,7 +12,8 @@ public sealed record ProcessPayment(
     string Currency,
     bool SimulateFailure,
     string CorrelationId,
-    bool CancelRequested = false);
+    bool CancelRequested = false,
+    DateTimeOffset ChargeBefore = default);
 
 public sealed record CommitStock(
     Guid OrderId,

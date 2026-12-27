@@ -16,6 +16,9 @@ public sealed class OrderQueries(IOrderReader reader, CheckoutRecoveryOptions op
         return OrderResponse.FromEntity(order);
     }
 
+    public Task<List<ActiveCheckout>> ListActiveCheckoutsAsync(string userId, CancellationToken cancellationToken) =>
+        reader.ListActiveCheckoutsAsync(userId, cancellationToken);
+
     public Task<OrderListResponse> ListCustomerAsync(
         string userId, int page, int pageSize, CancellationToken cancellationToken)
     {

@@ -16,12 +16,12 @@ public sealed class PaymentProcessorTests
     {
         var provider = new RecordingProvider();
         var processor = CreateProcessor(provider);
-        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 249.99m, "BAM", simulateFailure);
+        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 249.99m, "BAM", simulateFailure, DateTimeOffset.MaxValue);
 
         var first = await processor.ProcessAsync(command, CancellationToken.None);
         var repeated = await processor.ProcessAsync(command, CancellationToken.None);
 
-        Assert.Equal(expectedStatus, first.Status);
+        Assert.Equal(expectedStatus, first!.Status);
         Assert.Equal(first, repeated);
         Assert.Equal(1, provider.Calls);
     }
@@ -31,7 +31,7 @@ public sealed class PaymentProcessorTests
     {
         var provider = new RecordingProvider();
         var processor = CreateProcessor(provider);
-        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 249.99m, "BAM", false);
+        var command = new ProcessPaymentCommand(Guid.NewGuid(), "customer", 249.99m, "BAM", false, DateTimeOffset.MaxValue);
         await processor.ProcessAsync(command, CancellationToken.None);
 
         await Assert.ThrowsAsync<PaymentConflictException>(() =>
@@ -46,7 +46,7 @@ public sealed class PaymentProcessorTests
             options ?? new(), NullLogger<PaymentProcessor>.Instance);
 
     private static ProcessPaymentCommand NewCommand() =>
-        new(Guid.NewGuid(), "customer", 249.99m, "BAM", false);
+        new(Guid.NewGuid(), "customer", 249.99m, "BAM", false, DateTimeOffset.MaxValue);
 
     [Theory]
     [InlineData(PaymentProviderStatus.Succeeded, "Succeeded", 1)]
@@ -61,12 +61,12 @@ public sealed class PaymentProcessorTests
         var processor = CreateProcessor(provider);
         var command = NewCommand();
         var first = await processor.ProcessAsync(command, default);
-        Assert.Equal("Pending", first.Status);
+        Assert.Equal("Pending", first!.Status);
 
         provider.Interrupt = false;
         var result = await processor.ProcessAsync(command, default);
 
-        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected, result!.Status);
         Assert.Equal(first.Id, result.Id);
         Assert.Equal(first.Id, provider.LastKey);
         Assert.Equal(calls, provider.Calls);
@@ -90,10 +90,10 @@ public sealed class PaymentProcessorTests
         var processor = CreateProcessor(provider, clock);
         var command = NewCommand();
         var first = await processor.ProcessAsync(command, default);
-        clock.Now = first.CreatedAt.AddSeconds(30);
+        clock.Now = first!.CreatedAt.AddSeconds(30);
         var result = await processor.ProcessAsync(command, default);
 
-        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected, result!.Status);
         Assert.Equal(cancellations, provider.Cancellations);
         Assert.Equal(1, provider.Calls);
     }
@@ -104,8 +104,8 @@ public sealed class PaymentProcessorTests
         var provider = new RecordingProvider { Stall = true, Status = PaymentProviderStatus.Succeeded };
         var processor = CreateProcessor(provider, options: new() { ProviderTimeout = TimeSpan.FromMilliseconds(50) });
         var command = NewCommand();
-        Assert.Equal("Pending", (await processor.ProcessAsync(command, default)).Status);
-        Assert.Equal("Succeeded", (await processor.ProcessAsync(command, default)).Status);
+        Assert.Equal("Pending", (await processor.ProcessAsync(command, default))!.Status);
+        Assert.Equal("Succeeded", (await processor.ProcessAsync(command, default))!.Status);
         Assert.Equal(1, provider.Calls);
     }
 
@@ -127,9 +127,43 @@ public sealed class PaymentProcessorTests
         var provider = new RecordingProvider { Cancellation = outcome };
         var processor = CreateProcessor(provider);
         var result = await processor.ProcessAsync(NewCommand() with { CancelRequested = true }, default);
-        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected, result!.Status);
         Assert.Equal(1, provider.Cancellations);
         Assert.Equal(0, provider.Calls);
+    }
+
+    [Fact]
+    public async Task ReviewDoesNotCreatePendingPaymentAndOnlyFreshPermissionCanCharge()
+    {
+        var clock = new TestClock();
+        var provider = new RecordingProvider();
+        var processor = CreateProcessor(provider, clock);
+        var stale = NewCommand() with { ChargeBefore = clock.Now };
+        Assert.Null(await processor.ProcessAsync(stale, default));
+        Assert.Null(await processor.ProcessAsync(stale with { ChargeBefore = default }, default));
+        Assert.Equal(0, provider.Calls);
+
+        var retry = stale with { ChargeBefore = clock.Now.AddSeconds(10) };
+        var paid = await processor.ProcessAsync(retry, default);
+        Assert.Equal("Succeeded", paid!.Status);
+        Assert.Equal(paid, await processor.ProcessAsync(stale, default));
+        Assert.Equal(1, provider.Calls);
+    }
+
+    [Theory]
+    [InlineData(PaymentProviderStatus.Missing, "Pending")]
+    [InlineData(PaymentProviderStatus.Succeeded, "Succeeded")]
+    public async Task ExpiredPermissionOnlyReconcilesInterruptedCharge(PaymentProviderStatus status, string expected)
+    {
+        var provider = new RecordingProvider { Interrupt = true, Status = status };
+        var processor = CreateProcessor(provider);
+        var command = NewCommand();
+        await processor.ProcessAsync(command, default);
+        provider.Interrupt = false;
+        var result = await processor.ProcessAsync(command with { ChargeBefore = default }, default);
+        Assert.Equal(expected, result!.Status);
+        Assert.Equal(1, provider.Calls);
+        Assert.Equal(1, provider.Queries);
     }
 
     private sealed class TestClock : TimeProvider

@@ -9,6 +9,15 @@ import type {
 } from '../types/order.types'
 
 export const ordersApi = {
+  activeCheckouts(signal: AbortSignal) {
+    return apiClient.get<Array<{
+      orderId: string
+      basketVersion: string | null
+      awaitingPayment: boolean
+      productIds: string[]
+    }>>('/api/orders/active-checkouts', { signal })
+  },
+
   createOrder(request: CreateOrderRequest) {
     return apiClient.post<CreateOrderResponse>(
       '/api/orders',

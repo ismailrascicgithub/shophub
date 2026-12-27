@@ -13,7 +13,7 @@ public sealed class PaymentProcessor(
     PaymentProcessingOptions options,
     ILogger<PaymentProcessor> logger)
 {
-    public async Task<PaymentResponse> ProcessAsync(
+    public async Task<PaymentResponse?> ProcessAsync(
         ProcessPaymentCommand command,
         CancellationToken cancellationToken)
     {
@@ -22,6 +22,10 @@ public sealed class PaymentProcessor(
 
         if (payment is null)
         {
+            // A delayed delivery must not even start a Pending timeout during review.
+            if (!command.CancelRequested && clock.GetUtcNow() >= command.ChargeBefore)
+                return null;
+
             var candidate = PaymentEntity.Create(
                 command.OrderId,
                 command.UserId,
@@ -40,7 +44,7 @@ public sealed class PaymentProcessor(
 
         var result = command.CancelRequested
             ? await CallAsync(payment.Id, token => paymentProvider.CancelAsync(payment.Id, token, byAdministrator: true), cancellationToken)
-            : await ResolveAsync(payment, created, command.SimulateFailure, cancellationToken);
+            : await ResolveAsync(payment, created, command, cancellationToken);
         if (result.Status is not (PaymentProviderStatus.Succeeded or PaymentProviderStatus.Failed))
         {
             return PaymentResponse.FromEntity(payment);
@@ -83,7 +87,7 @@ public sealed class PaymentProcessor(
     }
 
     private async Task<PaymentProviderResult> ResolveAsync(
-        PaymentEntity payment, bool created, bool simulateFailure, CancellationToken cancellationToken)
+        PaymentEntity payment, bool created, ProcessPaymentCommand command, CancellationToken cancellationToken)
     {
         var deadline = payment.CreatedAt + options.PendingTimeout;
         if (!created)
@@ -109,8 +113,12 @@ public sealed class PaymentProcessor(
             }
         }
 
+        // Reconciliation is safe even after the right to initiate a charge expires.
+        if (clock.GetUtcNow() >= command.ChargeBefore)
+            return new(PaymentProviderStatus.Unknown, null, null);
+
         var request = new PaymentProviderRequest(payment.Id, payment.OrderId,
-            payment.Amount, payment.Currency, simulateFailure);
+            payment.Amount, payment.Currency, command.SimulateFailure, command.ChargeBefore);
         return await CallAsync(payment.Id,
             token => paymentProvider.ProcessAsync(request, token), cancellationToken);
     }

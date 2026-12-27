@@ -40,27 +40,28 @@ public sealed class SimulatedPaymentProvider(
             ? PaymentProviderResult.Failure("Simulated payment was declined.")
             : PaymentProviderResult.Success($"SIM-{request.PaymentId:N}");
 
-        return await RecordAsync(request.PaymentId, result, cancellationToken);
+        return await RecordAsync(request.PaymentId, result, cancellationToken, request.ChargeBefore);
     }
 
     private async Task<PaymentProviderResult> RecordAsync(
-        Guid paymentId, PaymentProviderResult result, CancellationToken cancellationToken)
+        Guid paymentId, PaymentProviderResult result, CancellationToken cancellationToken,
+        DateTimeOffset? chargeBefore = null)
     {
         // Commit independently of the caller. The first charge or cancellation wins permanently.
         await using var db = new PaymentDbContext(database);
-        db.Add(new SimulatedProviderTransaction
-        {
-            PaymentId = paymentId,
-            TransactionReference = result.TransactionReference,
-            FailureReason = result.FailureReason
-        });
-
+        // Evaluate expiry at the write, including when a worker resumes mid-call.
+        // Cancellation can always establish a terminal result.
+        var deadline = chargeBefore ?? DateTimeOffset.MaxValue;
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
-            return result;
+            var inserted = await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO [SimulatedProviderTransactions] ([PaymentId], [TransactionReference], [FailureReason])
+                SELECT {paymentId}, {result.TransactionReference}, {result.FailureReason}
+                WHERE SYSDATETIMEOFFSET() < {deadline}
+                """, cancellationToken);
+            return inserted == 1 ? result : await GetStatusAsync(paymentId, cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
+        catch (SqlException ex) when (ex.Number is 2627 or 2601)
         {
             return await GetStatusAsync(paymentId, cancellationToken);
         }

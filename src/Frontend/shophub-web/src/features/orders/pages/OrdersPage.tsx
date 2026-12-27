@@ -25,10 +25,7 @@ import {
   isTerminalOrderStatus,
 } from '../types/orderStatus'
 
-import {
-  readCheckoutAttempt,
-  clearCheckoutAttempt,
-} from '../../checkout/api/checkoutAttempt'
+import { readCheckoutAttempt } from '../../checkout/api/checkoutAttempt'
 
 import { LoadingState }
   from '../../../components/common/LoadingState'
@@ -56,9 +53,6 @@ export function OrdersPage() {
   const [filter, setFilter] =
     useState<OrderFilter>('all')
 
-  const [attemptCleared, setAttemptCleared] =
-    useState(false)
-
   if (ordersQuery.isPending) {
     return (
       <LoadingState message="Loading your orders..." />
@@ -80,14 +74,7 @@ export function OrdersPage() {
       Date.parse(first.createdAt),
   )
 
-  const attempt =
-    attemptCleared
-      ? null
-      : readCheckoutAttempt(userId)
-
-  const matchingOrder = orders.find(
-    (order) => order.id === attempt?.orderId,
-  )
+  const attempt = readCheckoutAttempt(userId)
 
   const filteredOrders = orders.filter((order) => {
     switch (filter) {
@@ -142,39 +129,9 @@ export function OrdersPage() {
               Review its result before creating another order.
             </Typography>
 
-            {matchingOrder ? (
-              <Button
-                color="inherit"
-                onClick={() =>
-                  navigate(`/orders/${matchingOrder.id}`)
-                }
-                sx={{ alignSelf: 'flex-start' }}
-              >
-                View existing order
-              </Button>
-            ) : (
-              <Typography variant="caption">
-                The saved attempt has no verified order
-                identifier. Retry the original checkout
-                instead of submitting a new one.
-              </Typography>
-            )}
-
-            {matchingOrder &&
-              isTerminalOrderStatus(
-                matchingOrder.status,
-              ) && (
-                <Button
-                  color="inherit"
-                  onClick={() => {
-                    clearCheckoutAttempt(userId)
-                    setAttemptCleared(true)
-                  }}
-                  sx={{ alignSelf: 'flex-start' }}
-                >
-                  Finish previous checkout
-                </Button>
-              )}
+            <Typography variant="caption">
+              If the result is uncertain, retry with the original checkout information.
+            </Typography>
           </Stack>
         </Alert>
       )}
