@@ -11,6 +11,15 @@ namespace ShopHub.Order.Infrastructure.Persistence;
 
 public sealed class OrderReadStore(OrderDbContext dbContext) : IOrderReader
 {
+    public Task<List<ActiveCheckout>> ListActiveCheckoutsAsync(string userId, CancellationToken cancellationToken) =>
+        dbContext.Orders.AsNoTracking()
+            .Where(order => order.UserId == userId &&
+                order.Status != OrderStatus.Confirmed && order.Status != OrderStatus.Cancelled)
+            .Select(order => new ActiveCheckout(order.Id, order.BasketVersion,
+                order.Status == OrderStatus.PaymentProcessing,
+                order.Items.Select(item => item.ProductId).ToArray()))
+            .ToListAsync(cancellationToken);
+
     public Task<OrderEntity?> FindOrderAsync(Guid id, string? userId, CancellationToken cancellationToken) =>
         dbContext.Orders.AsNoTracking().Include(order => order.Items)
             .SingleOrDefaultAsync(order => order.Id == id && (userId == null || order.UserId == userId),

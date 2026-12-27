@@ -30,12 +30,19 @@ public static class ProcessPaymentHandler
             message.Amount,
             message.Currency,
             message.SimulateFailure,
+            message.ChargeBefore,
             message.CancelRequested);
 
         var startedAt = clock.GetUtcNow();
         var payment = await processor.ProcessAsync(
             command,
             cancellationToken);
+
+        if (payment is null)
+        {
+            logger.LogInformation("Skipped expired charge permission for order {OrderId}", message.OrderId);
+            return;
+        }
 
         switch (payment.Status)
         {

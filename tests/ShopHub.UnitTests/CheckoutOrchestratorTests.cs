@@ -13,7 +13,7 @@ public sealed class CheckoutOrchestratorTests
 
     public CheckoutOrchestratorTests()
     {
-        orchestrator = new CheckoutOrchestrator(store, store, store, store, NullLogger<CheckoutOrchestrator>.Instance);
+        orchestrator = new CheckoutOrchestrator(store, store, store, store, new(), NullLogger<CheckoutOrchestrator>.Instance);
     }
 
     [Fact]

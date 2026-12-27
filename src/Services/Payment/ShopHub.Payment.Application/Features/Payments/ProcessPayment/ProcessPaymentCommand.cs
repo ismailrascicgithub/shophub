@@ -6,4 +6,5 @@ public sealed record ProcessPaymentCommand(
     decimal Amount,
     string Currency,
     bool SimulateFailure,
+    DateTimeOffset ChargeBefore,
     bool CancelRequested = false);

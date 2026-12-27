@@ -6,7 +6,7 @@ import { roles } from '../../../auth/auth.types'
 import { basketApi } from '../api/basketApi'
 import { basketKeys } from '../api/basketKeys'
 
-export function useBasket() {
+export function useBasket(refreshCheckout = false) {
   const auth = useAuth()
 
   const userId = auth.user?.id ?? ''
@@ -23,7 +23,8 @@ export function useBasket() {
       auth.hasRole(roles.customer) &&
       Boolean(userId),
 
-    staleTime: 5_000,
+    staleTime: refreshCheckout ? 0 : 5_000,
+    refetchInterval: refreshCheckout ? 5000 : false,
 
     refetchOnWindowFocus: true,
   })

@@ -22,6 +22,7 @@ import {
 
 import {
   useMutation,
+  useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 
@@ -38,6 +39,7 @@ import { useBasket }
 import { useBasketProducts }
   from '../../basket/hooks/useBasketProducts'
 
+import { ordersApi } from '../../orders/api/ordersApi'
 import { orderKeys }
   from '../../orders/api/orderKeys'
 
@@ -80,9 +82,23 @@ export function CheckoutPage() {
 
   const userId = auth.user?.id ?? ''
 
-  const basketQuery = useBasket()
+  const active = useQuery({
+    queryKey: [...orderKeys.user(userId), 'active-checkouts'],
+    queryFn: ({ signal }) => ordersApi.activeCheckouts(signal),
+    enabled: auth.isAuthenticated && Boolean(userId),
+    refetchInterval: 3000,
+  })
+  const basketQuery = useBasket(true)
+  const version = basketQuery.data?.version
+  const matchingOrder = active.data?.find(
+    order => version && order.basketVersion === version,
+  )
+  const separateOrder = !matchingOrder && active.data?.some(order => order.awaitingPayment)
 
   const items = basketQuery.data?.items ?? []
+  const overlapsPendingOrder = active.data?.some(order =>
+    order.awaitingPayment && items.some(item => order.productIds.includes(item.productId)),
+  )
 
   const products = useBasketProducts(items)
 
@@ -136,11 +152,6 @@ export function CheckoutPage() {
         `/orders/${response.orderId}`,
         {
           replace: true,
-
-          state: {
-            checkoutId:
-              readCheckoutAttempt(userId)?.checkoutId,
-          },
         },
       )
     },
@@ -149,6 +160,11 @@ export function CheckoutPage() {
   const onSubmit = async (
     event: FormEvent<HTMLFormElement>,
   ) => {
+    if (matchingOrder) {
+      event.preventDefault()
+      navigate(`/orders/${matchingOrder.orderId}`)
+      return
+    }
     await handleSubmit(async (values) => {
       if (submissionLock.current || !userId) {
         return
@@ -183,7 +199,11 @@ export function CheckoutPage() {
     )
   }
 
-  if (basketQuery.isPending) {
+  if (active.isError) {
+    return <ErrorState error={active.error} onRetry={() => void active.refetch()} />
+  }
+
+  if (basketQuery.isPending || active.isPending) {
     return (
       <LoadingState message="Preparing checkout..." />
     )
@@ -198,8 +218,7 @@ export function CheckoutPage() {
     )
   }
 
-  const existingAttempt =
-    readCheckoutAttempt(userId)
+  const existingAttempt = readCheckoutAttempt(userId)
 
   if (items.length === 0 && !existingAttempt) {
     return (
@@ -235,18 +254,31 @@ export function CheckoutPage() {
         Checkout
       </Typography>
 
-      {existingAttempt && !isBusy && !mutation.isSuccess && (
+      {matchingOrder && (
+        <Alert severity="info">
+          This basket already has an order in progress. Continue to see its status.
+        </Alert>
+      )}
+
+      {!existingAttempt && separateOrder && overlapsPendingOrder && (
+        <Alert severity="info">
+          Some items in your basket are already in an order awaiting payment.
+          Placing a new order will order those items again.
+        </Alert>
+      )}
+
+      {!matchingOrder && existingAttempt && !isBusy && !mutation.isSuccess && (
         <Alert
           severity="warning"
           action={
             <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
               <Button
                 component={RouterLink}
-                to={existingAttempt.orderId ? `/orders/${existingAttempt.orderId}` : '/orders'}
+                to="/orders"
                 color="inherit"
                 size="small"
               >
-                {existingAttempt.orderId ? 'View order' : 'View orders'}
+                View orders
               </Button>
               <Button
                 color="inherit"
@@ -290,7 +322,7 @@ export function CheckoutPage() {
         <ErrorState error={mutation.error} />
       )}
 
-      {!existingAttempt &&
+      {!matchingOrder && !existingAttempt &&
         products.hasUnavailableProducts &&
         !products.isPending && (
           <Alert severity="warning">
@@ -316,12 +348,12 @@ export function CheckoutPage() {
         <Stack spacing={3}>
           <ShippingAddressForm
             control={control}
-            disabled={isBusy}
+            disabled={isBusy || Boolean(matchingOrder)}
           />
 
           <PaymentSimulationForm
             control={control}
-            disabled={isBusy}
+            disabled={isBusy || Boolean(matchingOrder)}
           />
         </Stack>
 
@@ -389,14 +421,14 @@ export function CheckoutPage() {
               type="submit"
               variant="contained"
               size="large"
-              disabled={!canSubmit}
+              disabled={matchingOrder ? isBusy : !canSubmit}
               fullWidth
             >
-              {isBusy
-                ? 'Placing order...'
-                : existingAttempt
-                  ? 'Retry checkout'
-                  : 'Place order'}
+              {isBusy ? 'Placing order...'
+                : matchingOrder ? 'Continue existing order'
+                : existingAttempt ? 'Retry checkout'
+                : separateOrder ? 'Place new order'
+                : 'Place order'}
             </Button>
 
             <Button

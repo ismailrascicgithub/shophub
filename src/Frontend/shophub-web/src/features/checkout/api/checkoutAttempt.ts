@@ -4,7 +4,6 @@ interface CheckoutAttempt {
   expectedItems: CreateOrderRequest['expectedItems']
   checkoutId: string
   fingerprint: string
-  orderId?: string
 }
 
 function storageKey(userId: string): string {
@@ -26,6 +25,7 @@ export function readCheckoutAttempt(
     const attempt = JSON.parse(value)
 
     if (
+      !attempt.orderId && // Discard acknowledged attempts from older clients.
       typeof attempt.checkoutId === 'string' &&
       typeof attempt.fingerprint === 'string'
     ) {
@@ -71,20 +71,4 @@ export function clearCheckoutAttempt(
   userId: string,
 ): void {
   sessionStorage.removeItem(storageKey(userId))
-}
-
-export function associateCheckoutOrder(
-  userId: string,
-  orderId: string,
-): void {
-  const attempt = readCheckoutAttempt(userId)
-
-  if (!attempt) {
-    return
-  }
-
-  saveCheckoutAttempt(userId, {
-    ...attempt,
-    orderId,
-  })
 }

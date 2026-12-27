@@ -188,6 +188,7 @@ try {
 
     $catalog = Invoke-RestMethod "$store/api/products"
     $requiredStock = if ($VerifyPhaseRecovery) { 6 } else { 3 }
+    if ($VerifyReview -and $VerifyPhaseRecovery) { $requiredStock += 6 }
     $product = $catalog.items | Where-Object {
         (Invoke-RestMethod "$store/api/inventory/availability/$($_.id)").availableQuantity -ge $requiredStock
     } | Select-Object -First 1
@@ -413,7 +414,81 @@ WHERE p.OrderId = '$paymentOrderId' AND t.TransactionReference = p.TransactionRe
         }
         Write-Host 'PASS: stock release recovery cancels the order and restores stock exactly once.'
     }
+
+    if ($VerifyReview -and $VerifyPhaseRecovery) {
+        $customerHeaders = Get-CustomerHeaders
+        $client.DefaultRequestHeaders.Authorization =
+            [System.Net.Http.Headers.AuthenticationHeaderValue]::Parse($customerHeaders.Authorization)
+        Invoke-RestMethod "$store/api/basket" -Method Delete -Headers $customerHeaders | Out-Null
+        $before = (Invoke-RestMethod $availabilityUrl).availableQuantity
+        Invoke-Compose stop payment | Out-Null
+        $paymentStopped = $true
+        $ids = @()
+        foreach ($quantity in 1..3) {
+            Add-TestItem
+            $placed = Read-Checkout (Start-Checkout ([guid]::NewGuid()))
+            if ($placed.StatusCode -ne 201) { throw "Basket revision $quantity rejected: $($placed.StatusCode)" }
+            $ids += [guid]$placed.Body.id
+            $duplicate = Read-Checkout (Start-Checkout ([guid]::NewGuid()))
+            if ($duplicate.StatusCode -ne 409 -or $duplicate.Body.orderId -ne $placed.Body.id) {
+                throw 'Unchanged basket did not resolve to its pending order.'
+            }
+        }
+        $adminBase = "$store/api/admin/orders"
+        Write-Host 'Waiting for three independent payment reviews with Payment stopped.'
+        Wait-For 'three payment reviews' {
+            $headers = & $getShopAdminHeaders
+            foreach ($id in $ids) {
+                $review = (Invoke-RestMethod "$adminBase/$id" -Headers $headers).checkoutRecovery
+                if ($review.phase -ne 'AwaitingPayment' -or -not $review.needsReview -or
+                    $review.automaticAttempts -ne $review.maxAutomaticAttempts) { return $false }
+            }
+            return $true
+        } $RecoveryTimeoutSeconds
+
+        Invoke-Compose start payment | Out-Null
+        $paymentStopped = $false
+        Wait-For 'expired messages consumed by Payment' {
+            $lines = Invoke-Compose logs --no-color --since 3m payment
+            foreach ($id in $ids) {
+                if (-not ($lines | Where-Object { $_.Contains("$id") -and $_.Contains('Skipped expired charge permission') })) {
+                    return $false
+                }
+            }
+            return $true
+        } 90
+        function Get-RecordedPayments {
+            $query = "SET NOCOUNT ON; SELECT COUNT(*) FROM PaymentDb.dbo.Payments WHERE OrderId IN ('$($ids[0])','$($ids[1])','$($ids[2])');"
+            $rows = $query | docker compose exec -T sqlserver sh -c 'SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W'
+            if ($LASTEXITCODE) { throw 'Payment verification failed.' }
+            ($rows -join '').Trim()
+        }
+        if ((Get-RecordedPayments) -ne '0') { throw 'Restart created an unauthorized payment.' }
+        $headers = & $getShopAdminHeaders
+        $selected = $ids[1]
+        Invoke-RestMethod "$adminBase/$selected/retry-checkout/AwaitingPayment" -Method Post -Headers $headers | Out-Null
+        Wait-For 'selected payment confirmation' {
+            (Invoke-RestMethod "$adminBase/$selected" -Headers $headers).status -eq 'Confirmed'
+        }
+        if ((Get-RecordedPayments) -ne '1') { throw 'Only the selected order may have a payment.' }
+        foreach ($id in $ids[0,2]) {
+            $details = Invoke-RestMethod "$adminBase/$id" -Headers $headers
+            if (-not $details.checkoutRecovery.needsReview) { throw 'Other order left review.' }
+            Invoke-RestMethod "$adminBase/$id/cancel?phase=AwaitingPayment" -Method Post -Headers $headers | Out-Null
+            Wait-For 'unselected order cancellation' {
+                (Invoke-RestMethod "$adminBase/$id" -Headers $headers).status -eq 'Cancelled'
+            }
+        }
+        $customerHeaders = Get-CustomerHeaders
+        Wait-For 'exact basket and stock deductions' {
+            $basket = Invoke-RestMethod "$store/api/basket" -Headers $customerHeaders
+            $basket.items.Count -eq 1 -and $basket.items[0].quantity -eq 1 -and
+                (Invoke-RestMethod $availabilityUrl).availableQuantity -eq ($before - 2)
+        }
+        Write-Host 'PASS: three basket revisions, no charge on restart, one admin retry and two cancellations.'
+    }
 } finally {
+    if ($paymentStopped) { & docker compose start payment | Out-Null }
     if ($inventoryPaused) { & docker compose unpause inventory | Out-Null }
     if ($paymentPaused) { & docker compose unpause payment | Out-Null }
     if ($client) { $client.Dispose() }

@@ -5,6 +5,7 @@ export interface BasketItem {
 }
 
 export interface Basket {
+  version: string | null
   id: string
   userId: string
   items: BasketItem[]

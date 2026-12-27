@@ -5,4 +5,5 @@ public sealed record PaymentProviderRequest(
     Guid OrderId,
     decimal Amount,
     string Currency,
-    bool SimulateFailure);
+    bool SimulateFailure,
+    DateTimeOffset ChargeBefore);

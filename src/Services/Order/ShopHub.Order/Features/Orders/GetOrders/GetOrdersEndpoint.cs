@@ -18,6 +18,10 @@ public static class GetOrdersEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        group.MapGet("/active-checkouts", (ClaimsPrincipal principal, OrderQueries queries, CancellationToken ct) =>
+            queries.ListActiveCheckoutsAsync(principal.GetRequiredUserId(), ct))
+            .WithName("GetActiveCheckouts");
+
         return group;
     }
 

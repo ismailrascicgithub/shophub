@@ -13,7 +13,7 @@ public sealed class CheckoutRetryTests
 
     public CheckoutRetryTests()
     {
-        orchestrator = new CheckoutOrchestrator(store, store, store, store, NullLogger<CheckoutOrchestrator>.Instance);
+        orchestrator = new CheckoutOrchestrator(store, store, store, store, new(), NullLogger<CheckoutOrchestrator>.Instance);
     }
 
     private CheckoutRetry Recovery() => new(store, store, store, store, new CheckoutRecoveryOptions
@@ -66,6 +66,30 @@ public sealed class CheckoutRetryTests
         Assert.True(await Recovery().TrySendAsync(id, null, default));
         Assert.Equal(2, store.Saved.Count);
         Assert.All(store.Saved, message => Assert.True(Assert.IsType<ProcessPayment>(message).SimulateFailure));
+    }
+
+    [Fact]
+    public async Task ReviewExpiresAllAutomaticPermissionsAndAdminGetsOneWindow()
+    {
+        var options = new CheckoutRecoveryOptions();
+        var id = store.Order.Id;
+        await orchestrator.HandleAsync(new StockReserved(id, "original"), default);
+        var start = store.Saga.UpdatedAt;
+        var review = start + options.RetryDelay * (options.MaxAutomaticAttempts + 1);
+        Assert.True(Assert.IsType<ProcessPayment>(Assert.Single(store.Saved)).ChargeBefore <= review);
+        for (var i = 1; i <= options.MaxAutomaticAttempts; i++)
+        {
+            var issued = start + options.RetryDelay * i;
+            Assert.Equal(review, options.ChargeBefore(issued, i));
+            store.Saga.RecordCheckoutRetry(issued.AddMinutes(-2), true);
+        }
+
+        var retry = new CheckoutRetry(store, store, store, store, options, NullLogger<CheckoutRetry>.Instance);
+        Assert.False(await retry.TrySendAsync(id, null, default));
+        Assert.True(await retry.TrySendAsync(id, "admin", default, CheckoutSagaState.AwaitingPayment));
+        var manual = Assert.IsType<ProcessPayment>(store.Saved.Last());
+        Assert.Equal(store.Saga.LastRecoveryAttemptAt + options.RetryDelay, manual.ChargeBefore);
+        Assert.False(await retry.TrySendAsync(id, "admin", default, CheckoutSagaState.AwaitingPayment));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ import { AdminQueryState } from '../components/AdminQueryState';
 const terminalStatuses = ['Confirmed', 'Cancelled'];
 const recoveryLabels = {
   AwaitingStock: { phase: 'Stock reservation', action: 'Retry stock reservation' },
-  AwaitingPayment: { phase: 'Payment result', action: 'Check payment result' },
+  AwaitingPayment: { phase: 'Payment result', action: 'Retry payment' },
   AwaitingStockCommit: { phase: 'Stock confirmation', action: 'Retry stock confirmation' },
   AwaitingStockRelease: { phase: 'Stock release', action: 'Retry stock release' },
 };
@@ -153,6 +153,12 @@ export function AdminOrderDetailsPage() {
                 <Typography>
                   Automatic retries: {recovery.automaticAttempts} / {recovery.maxAutomaticAttempts}
                 </Typography>
+                {recovery.needsReview && recovery.phase === 'AwaitingPayment' && !recovery.paymentCancellationRequested && (
+                  <Typography>
+                    Automatic charges are paused. Retry payment authorizes this order only.
+                    A payment already made can still be confirmed.
+                  </Typography>
+                )}
                 {recovery.lastAttemptAt && (
                   <Typography>
                     Last retry: {new Date(recovery.lastAttemptAt).toLocaleString()}
