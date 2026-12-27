@@ -1,3 +1,4 @@
+using ShopHub.Catalog.Application.Features.Categories;
 using ShopHub.Catalog.Endpoints;
 using ShopHub.Common.Authentication;
 

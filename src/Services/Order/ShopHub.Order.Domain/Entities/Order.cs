@@ -27,8 +27,6 @@ public sealed class Order
 
     public ShippingAddress ShippingAddress { get; private set; } = null!;
 
-    public PaymentOutcome RequestedPaymentOutcome { get; private set; }
-
     public string? FailureReason { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -44,7 +42,6 @@ public sealed class Order
         string userId,
         Guid checkoutId,
         ShippingAddress shippingAddress,
-        PaymentOutcome requestedPaymentOutcome,
         string basketVersion)
     {
         if (string.IsNullOrWhiteSpace(userId))
@@ -59,12 +56,6 @@ public sealed class Order
                 "Checkout identifier is required.");
         }
 
-        if (!Enum.IsDefined(requestedPaymentOutcome))
-        {
-            throw new OrderRuleException(
-                "Payment outcome is invalid.");
-        }
-
         ArgumentNullException.ThrowIfNull(shippingAddress);
 
         var now = DateTimeOffset.UtcNow;
@@ -76,7 +67,6 @@ public sealed class Order
             CheckoutId = checkoutId,
             BasketVersion = basketVersion,
             ShippingAddress = shippingAddress,
-            RequestedPaymentOutcome = requestedPaymentOutcome,
             Status = OrderStatus.Pending,
             Currency = "BAM",
             CreatedAt = now,
@@ -171,6 +161,13 @@ public sealed class Order
     {
         EnsureStatus(OrderStatus.PaymentSucceeded);
         TransitionTo(OrderStatus.Confirmed);
+    }
+
+    public void CancelBeforeReservation(string reason)
+    {
+        EnsureStatus(OrderStatus.Pending);
+        SetFailureReason(reason);
+        TransitionTo(OrderStatus.Cancelled);
     }
 
     public void MarkCancelled()

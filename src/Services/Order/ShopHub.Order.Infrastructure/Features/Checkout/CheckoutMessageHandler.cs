@@ -1,7 +1,8 @@
+using ShopHub.Order.Application.Features.Checkout;
 using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
 
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Infrastructure.Features.Checkout;
 
 public static class CheckoutMessageHandler
 {

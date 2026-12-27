@@ -60,6 +60,7 @@ export interface OrdersResponse {
 }
 
 export interface CreateOrderRequest {
+  expectedItems: { productId: string; quantity: number; unitPrice: number }[]
   checkoutId: string
   shippingAddress: ShippingAddress
   paymentOutcome: PaymentOutcome

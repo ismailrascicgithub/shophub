@@ -1,5 +1,5 @@
+using ShopHub.Catalog.Application.Contracts;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Catalog.Contracts;
 
 namespace ShopHub.Catalog.Infrastructure.Persistence;
 
@@ -10,6 +10,10 @@ internal sealed class CatalogUnitOfWork(CatalogDbContext dbContext) : ICatalogUn
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("Product changed", "Reload the product before editing it again.");
         }
         catch (DbUpdateException exception) when (DatabaseErrors.IsUniqueConstraintViolation(exception))
         {

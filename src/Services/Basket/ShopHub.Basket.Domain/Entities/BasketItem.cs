@@ -2,13 +2,25 @@ namespace ShopHub.Basket.Domain.Entities;
 
 public sealed class BasketItem
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    private BasketItem() { }
 
-    public Guid BasketId { get; set; }
+    internal BasketItem(Basket basket, Guid productId, int quantity)
+    {
+        Basket = basket;
+        BasketId = basket.Id;
+        ProductId = productId;
+        ChangeQuantity(quantity);
+    }
 
-    public Basket Basket { get; set; } = null!;
+    public Guid Id { get; private set; }
+    public Guid BasketId { get; private set; }
+    public Basket Basket { get; private set; } = null!;
+    public Guid ProductId { get; private set; }
+    public int Quantity { get; private set; }
 
-    public Guid ProductId { get; set; }
-
-    public int Quantity { get; set; }
+    internal void ChangeQuantity(int quantity)
+    {
+        Basket.ValidateItem(ProductId, quantity);
+        Quantity = quantity;
+    }
 }

@@ -1,4 +1,5 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Contracts;
 using ShopHub.Catalog.Endpoints;
 using ShopHub.Common.Authentication;
 
@@ -133,9 +134,9 @@ public static class ProductEndpoints
         Results.Ok(await products.UpdateAsync(id, request, cancellationToken));
 
     private static async Task<IResult> DeleteProduct(
-        Guid id, ProductService products, CancellationToken cancellationToken)
+        Guid id, string rowVersion, ProductService products, CancellationToken cancellationToken)
     {
-        await products.DeactivateAsync(id, cancellationToken);
+        await products.DeactivateAsync(id, rowVersion, cancellationToken);
         return Results.NoContent();
     }
 }

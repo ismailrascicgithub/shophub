@@ -1,4 +1,4 @@
-namespace ShopHub.Basket.Features.Baskets;
+namespace ShopHub.Basket.Domain;
 
 public sealed class BasketValidationException(Dictionary<string, string[]> errors) : Exception
 {
@@ -12,5 +12,3 @@ public sealed class BasketItemNotFoundException(Guid productId) : Exception
 
 public sealed class BasketBusinessRuleException(string message) : Exception(message);
 
-public sealed class BasketConflictException(string message, Exception innerException)
-    : Exception(message, innerException);

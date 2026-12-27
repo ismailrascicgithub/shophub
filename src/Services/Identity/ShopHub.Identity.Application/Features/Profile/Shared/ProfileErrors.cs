@@ -1,4 +1,4 @@
-namespace ShopHub.Identity.Features.Profile.Shared;
+namespace ShopHub.Identity.Application.Features.Profile.Shared;
 
 public sealed class ProfileValidationException(Dictionary<string, string[]> errors) : Exception
 {

@@ -15,6 +15,15 @@ public sealed class PaymentDbContext(
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Payments.SimulatedProviderTransaction>(entity =>
+        {
+            entity.ToTable("SimulatedProviderTransactions");
+            entity.HasKey(row => row.PaymentId);
+            entity.Property(row => row.PaymentId).ValueGeneratedNever();
+            entity.Property(row => row.TransactionReference).HasMaxLength(100);
+            entity.Property(row => row.FailureReason).HasMaxLength(500);
+        });
+
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(PaymentDbContext).Assembly);
     }

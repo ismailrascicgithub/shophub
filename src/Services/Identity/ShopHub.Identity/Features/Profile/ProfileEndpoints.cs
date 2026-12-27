@@ -1,7 +1,7 @@
+using ShopHub.Identity.Features.Profile.UpdateProfile;
+using ShopHub.Identity.Application.Features.Profile.Shared;
 using ShopHub.Common.Authentication;
 using ShopHub.Identity.Features.Profile.GetProfile;
-using ShopHub.Identity.Features.Profile.Shared;
-using ShopHub.Identity.Features.Profile.UpdateProfile;
 
 namespace ShopHub.Identity.Features.Profile;
 

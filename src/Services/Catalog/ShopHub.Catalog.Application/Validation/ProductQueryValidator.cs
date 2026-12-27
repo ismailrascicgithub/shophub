@@ -1,6 +1,6 @@
-using ShopHub.Catalog.Features.Products;
+using ShopHub.Catalog.Application.Features.Products;
 
-namespace ShopHub.Catalog.Validation;
+namespace ShopHub.Catalog.Application.Validation;
 
 internal static class ProductQueryValidator
 {

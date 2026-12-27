@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using ShopHub.Catalog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +62,7 @@ public static class CatalogDatabaseInitializer
                     cancellationToken);
 
             var categories =
-                new Dictionary<string, Guid>(
+                new Dictionary<string, Category>(
                     StringComparer.OrdinalIgnoreCase);
 
             foreach (var seedCategory in
@@ -80,7 +81,7 @@ public static class CatalogDatabaseInitializer
                 if (existing is not null)
                 {
                     categories[seedCategory.Name] =
-                        existing.Id;
+                        existing;
 
                     continue;
                 }
@@ -88,7 +89,7 @@ public static class CatalogDatabaseInitializer
                 dbContext.Categories.Add(seedCategory);
 
                 categories[seedCategory.Name] =
-                    seedCategory.Id;
+                    seedCategory;
             }
 
             await dbContext.SaveChangesAsync(

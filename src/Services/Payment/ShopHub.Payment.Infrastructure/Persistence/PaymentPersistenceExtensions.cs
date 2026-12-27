@@ -1,6 +1,6 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Payment.Features.Payments.Shared;
 using ShopHub.Persistence.Extensions;
 
 namespace ShopHub.Payment.Infrastructure.Persistence;

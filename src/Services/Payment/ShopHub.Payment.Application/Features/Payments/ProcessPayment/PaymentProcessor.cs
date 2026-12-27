@@ -1,14 +1,16 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
 using Microsoft.Extensions.Logging;
 using ShopHub.Payment.Domain.Enums;
-using ShopHub.Payment.Features.Payments.Shared;
 using ShopHub.Payment.Application.Provider;
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
 
-namespace ShopHub.Payment.Features.Payments.ProcessPayment;
+namespace ShopHub.Payment.Application.Features.Payments.ProcessPayment;
 
 public sealed class PaymentProcessor(
     IPaymentStore store,
     IPaymentProvider paymentProvider,
+    TimeProvider clock,
+    PaymentProcessingOptions options,
     ILogger<PaymentProcessor> logger)
 {
     public async Task<PaymentResponse> ProcessAsync(
@@ -24,36 +26,27 @@ public sealed class PaymentProcessor(
                 command.OrderId,
                 command.UserId,
                 command.Amount,
-                command.Currency,
-                command.SimulateFailure);
+                command.Currency);
 
-            (payment, created) = await store.InsertOrLoadAsync(candidate, cancellationToken);
+            (payment, created) = await store.InsertOrLoadAsync(candidate, command.SimulateFailure, cancellationToken);
         }
 
         EnsureSamePayment(payment, command);
 
-        if (!created)
+        if (payment.Status != PaymentStatus.Pending)
         {
-            logger.LogInformation(
-                "Returning existing payment result " +
-                "for order {OrderId}",
-                command.OrderId);
-
             return PaymentResponse.FromEntity(payment);
         }
 
-        var providerRequest = new PaymentProviderRequest(
-            payment.Id,
-            payment.OrderId,
-            payment.Amount,
-            payment.Currency,
-            payment.SimulateFailure);
+        var result = command.CancelRequested
+            ? await CallAsync(payment.Id, token => paymentProvider.CancelAsync(payment.Id, token, byAdministrator: true), cancellationToken)
+            : await ResolveAsync(payment, created, command.SimulateFailure, cancellationToken);
+        if (result.Status is not (PaymentProviderStatus.Succeeded or PaymentProviderStatus.Failed))
+        {
+            return PaymentResponse.FromEntity(payment);
+        }
 
-        var result = await paymentProvider.ProcessAsync(
-            providerRequest,
-            cancellationToken);
-
-        if (result.IsSuccessful)
+        if (result.Status == PaymentProviderStatus.Succeeded)
         {
             payment.MarkSucceeded(
                 result.TransactionReference ??
@@ -89,14 +82,65 @@ public sealed class PaymentProcessor(
         return PaymentResponse.FromEntity(payment);
     }
 
-    private static void EnsureSamePayment(
+    private async Task<PaymentProviderResult> ResolveAsync(
+        PaymentEntity payment, bool created, bool simulateFailure, CancellationToken cancellationToken)
+    {
+        var deadline = payment.CreatedAt + options.PendingTimeout;
+        if (!created)
+        {
+            logger.LogInformation("Checking pending payment {PaymentId}", payment.Id);
+            var status = await CallAsync(payment.Id,
+                token => paymentProvider.GetStatusAsync(payment.Id, token), cancellationToken);
+            if (status.Status is not (PaymentProviderStatus.Missing or PaymentProviderStatus.Pending))
+            {
+                return status;
+            }
+
+            if (clock.GetUtcNow() >= deadline)
+            {
+                logger.LogWarning("Requesting cancellation of expired payment {PaymentId}", payment.Id);
+                return await CallAsync(payment.Id,
+                    token => paymentProvider.CancelAsync(payment.Id, token), cancellationToken);
+            }
+
+            if (status.Status == PaymentProviderStatus.Pending)
+            {
+                return status;
+            }
+        }
+
+        var request = new PaymentProviderRequest(payment.Id, payment.OrderId,
+            payment.Amount, payment.Currency, simulateFailure);
+        return await CallAsync(payment.Id,
+            token => paymentProvider.ProcessAsync(request, token), cancellationToken);
+    }
+
+    private async Task<PaymentProviderResult> CallAsync(
+        Guid paymentId, Func<CancellationToken, Task<PaymentProviderResult>> operation,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = new CancellationTokenSource(options.ProviderTimeout, clock);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+        try
+        {
+            return await operation(linked.Token).WaitAsync(linked.Token);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Provider outcome unknown for payment {PaymentId}, timed out: {TimedOut}",
+                paymentId, timeout.IsCancellationRequested);
+            return new(PaymentProviderStatus.Unknown, null, null);
+        }
+    }
+
+    private void EnsureSamePayment(
         PaymentEntity payment,
         ProcessPaymentCommand command)
     {
         if (payment.UserId != command.UserId ||
             payment.Amount != command.Amount ||
             payment.Currency != command.Currency ||
-            payment.SimulateFailure != command.SimulateFailure)
+            store.SimulatesFailure(payment) != command.SimulateFailure)
         {
             throw new PaymentConflictException(
                 "A payment already exists for this order " +

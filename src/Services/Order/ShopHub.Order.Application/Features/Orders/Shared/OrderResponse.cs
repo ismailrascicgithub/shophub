@@ -1,6 +1,6 @@
 using OrderEntity = ShopHub.Order.Domain.Entities.Order;
 
-namespace ShopHub.Order.Features.Orders.Shared;
+namespace ShopHub.Order.Application.Features.Orders.Shared;
 
 public sealed record OrderResponse(
     Guid Id,

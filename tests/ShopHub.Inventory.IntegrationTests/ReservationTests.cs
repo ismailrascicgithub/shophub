@@ -1,9 +1,9 @@
+using ShopHub.Inventory.Application.Features.Reservations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopHub.Inventory.Domain;
 using ShopHub.Inventory.Domain.Entities;
 using ShopHub.Inventory.Domain.Enums;
-using ShopHub.Inventory.Features.Reservations;
 using ShopHub.Inventory.Infrastructure.Persistence;
 using Xunit;
 

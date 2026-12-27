@@ -1,10 +1,11 @@
-﻿using ShopHub.Observability.Extensions;
+﻿using ShopHub.Payment.Application.Features.Payments.ProcessPayment;
+using ShopHub.Payment.Application.Features.Payments.GetPayment;
+using ShopHub.Payment.Infrastructure.Messaging;
+using ShopHub.Observability.Extensions;
 using ShopHub.Payment.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
-using ShopHub.Payment.Features.Payments.GetPayment;
 using ShopHub.Payment.Infrastructure.Payments;
-using ShopHub.Payment.Features.Payments.ProcessPayment;
 using ShopHub.Payment.Features.Payments;
 using ShopHub.Messaging;
 

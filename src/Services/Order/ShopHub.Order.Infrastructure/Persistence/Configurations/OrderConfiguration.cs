@@ -51,7 +51,7 @@ public sealed class OrderConfiguration
             .HasMaxLength(3)
             .IsRequired();
 
-        builder.Property(order => order.RequestedPaymentOutcome)
+        builder.Property<Application.PaymentOutcome>("RequestedPaymentOutcome")
             .HasConversion<string>()
             .HasMaxLength(20)
             .IsRequired();

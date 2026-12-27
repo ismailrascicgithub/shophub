@@ -1,5 +1,5 @@
+using ShopHub.Identity.Application.Features.Profile.Shared;
 using ShopHub.Common.Exceptions;
-using ShopHub.Identity.Features.Profile.Shared;
 
 namespace ShopHub.Identity.Features.Profile;
 

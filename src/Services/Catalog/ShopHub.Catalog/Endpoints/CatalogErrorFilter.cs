@@ -1,4 +1,4 @@
-using ShopHub.Catalog.Contracts;
+using ShopHub.Catalog.Application.Contracts;
 
 namespace ShopHub.Catalog.Endpoints;
 
@@ -9,6 +9,10 @@ internal sealed class CatalogErrorFilter : IEndpointFilter
         try
         {
             return await next(context);
+        }
+        catch (Domain.ProductRuleException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { [exception.Field] = [exception.Message] });
         }
         catch (CatalogValidationException exception)
         {

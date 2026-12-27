@@ -1,6 +1,6 @@
 using ShopHub.Contracts.Checkout.V1;
 
-namespace ShopHub.Basket.Features.Checkout;
+namespace ShopHub.Basket.Application.Features.Checkout;
 
 public interface IConfirmedCheckoutStore
 {

@@ -96,6 +96,20 @@ Domain projekti nemaju projektne ni paketne zavisnosti. Application sloj defini�
 
 Gateway ostaje zaseban infrastrukturni projekt bez direktnih zavisnosti od poslovnih mikroservisa.
 
+### Spremanje narudžbi i checkout poruka
+
+U Order servisu `IOrderRepository` upravlja narudžbama, a `ICheckoutSagaRepository` učitava i dodaje sage. `IIntegrationEventPublisher` predaje komande i događaje Wolverine Outboxu. `IUnitOfWork.SaveAsync` poziva `SaveChangesAndFlushMessagesAsync` nakon završetka poslovne operacije.
+
+Implementacije dijele jednu instancu `OrderSession` unutar istog DI scopea. Tako repozitoriji i izdavač poruka koriste isti `OrderDbContext` i Outbox. Promjene stanja i poruke za slanje spremaju se u istoj transakciji. Upiti za korisničke i administratorske prikaze ostaju u `IOrderReader`.
+
+Namespace svakog servisa prati naziv projekta i putanju unutar njega. Na primjer, `CheckoutOrchestrator` se nalazi u `ShopHub.Order.Application.Features.Checkout`, a Wolverine handler u `ShopHub.Order.Infrastructure.Features.Checkout`.
+
+### Domenska pravila
+
+- `Basket` kontroliše izmjene stavki. Korpa može sadržavati do 50 različitih proizvoda, po 1–99 komada. Pri potvrdi narudžbe oduzimaju se kupljene količine. Promjena korpe i evidencija obrađene narudžbe spremaju se u istoj transakciji.
+- `Product` provjerava naziv, opis, kategoriju, URL slike i pozitivnu cijenu prije izmjene. Katalog koristi vrijednosne objekte `Sku` za normalizovanu oznaku proizvoda i `Money` za iznose u BAM s najviše dvije decimale. Aplikacijski servis provjerava postojanje kategorije i jedinstvenost oznake.
+- Izbor ishoda simuliranog plaćanja pripada aplikacijskom sloju. EF Core koristi postojeće kolone `RequestedPaymentOutcome` i `SimulateFailure` kao shadow properties. Ponovljeni pokušaji koriste isti izbor čak i nakon ponovnog učitavanja iz baze.
+
 ### Struktura repozitorija
 
 ```text
@@ -124,7 +138,9 @@ ShopHub/
 ├── tests/
 │   ├── ShopHub.UnitTests/
 │   ├── ShopHub.Basket.IntegrationTests/
+│   ├── ShopHub.Catalog.IntegrationTests/
 │   ├── ShopHub.Inventory.IntegrationTests/
+│   ├── ShopHub.Payment.IntegrationTests/
 │   └── ShopHub.Checkout.EndToEndTests/
 ├── .env.example
 ├── docker-compose.yml
@@ -194,7 +210,33 @@ Narudžbe čuvaju historijske podatke o proizvodima i cijenama. Kod neuspješnog
 - **Optimistic concurrency:** zaštita konkurentnih izmjena korpe i zaliha.
 - **Duplicate checkout protection:** CheckoutId i verzija korpe sprečavaju dupliciranje aktivnih narudžbi za istu korpu.
 - **Automatic recovery:** ponovno slanje komandi u fazama `AwaitingStock`, `AwaitingPayment`, `AwaitingStockCommit` i `AwaitingStockRelease`.
+- Ako `StockReserved` stigne nakon otkazivanja, Order šalje `ReleaseStock` bez promjene stanja narudžbe. Inventory oslobađa rezervaciju samo jednom. Duplikati tokom plaćanja ili nakon potvrde narudžbe ne pokreću oslobađanje.
 - **Manual recovery:** administrator može pokrenuti dozvoljeni retry nakon iscrpljivanja automatskih pokušaja i prelaska u prikaz *Needs review*.
+
+### Provjera cijena i izmjena proizvoda
+
+Uz `POST /api/orders` klijent šalje `expectedItems` sa poljima `productId`, `quantity` i `unitPrice` za svaku prikazanu stavku. Order poredi prikaz s korpom i aktuelnim cijenama iz kataloga. U slučaju neslaganja vraća HTTP 409 (`urn:shophub:checkout:items-changed`). Kupac pregleda osvježene iznose i ponovo potvrđuje kupovinu. Ponovljeni zahtjev sa istim checkout identifikatorom koristi originalni prikaz stavki.
+
+Catalog vraća `rowVersion` u heksadecimalnom obliku. Klijent šalje tu vrijednost u tijelu PUT zahtjeva i kao parametar `?rowVersion=...` pri deaktiviranju proizvoda. Nakon HTTP 409 treba ponovo otvoriti proizvod i pregledati izmjene.
+
+### Otkazivanje iz Needs review
+
+Administrator šalje `POST /api/admin/orders/{id}/cancel?phase={phase}`. Order provjerava da faza i dalje odgovara prikazu i da je narudžba u stanju *Needs review*. HTTP 202 označava prihvaćen zahtjev. Konačan status je vidljiv u detaljima narudžbe.
+
+- `AwaitingStock` otkazuje narudžbu i oslobađa eventualnu rezervaciju.
+- `AwaitingPayment` trajno bilježi zahtjev za otkazivanje. Potvrđena naplata nastavlja checkout, a potvrđeno otkazivanje pokreće oslobađanje zaliha.
+- `AwaitingStockRelease` već je u postupku otkazivanja. Administrator može ponoviti oslobađanje.
+- `AwaitingStockCommit` znači da je naplata uspjela. Otkazivanje je blokirano jer povrat novca nije implementiran.
+
+Prije pokretanja ažuriraj servise i frontend zajedno. Catalog i Order imaju nove migracije `ProductRowVersion` i `PaymentCancellationRequested`.
+
+### Oporavak prekinutog plaćanja
+
+Simulirani provajder čuva konačni ishod u tabeli `SimulatedProviderTransactions` u PaymentDb, odvojeno od ažuriranja zapisa `Payments`. Prva naplata ili otkazivanje za isti `PaymentId` određuje ishod svih narednih pokušaja. Prije pokretanja nove verzije primijeni migraciju `SimulatedProviderTransactions` (automatski u Development okruženju).
+
+Za postojeći `Pending` zapis Payment prvo provjerava stanje kod provajdera. Ako transakcija ne postoji, može ponoviti naplatu s istim ključem do isteka roka. Jedan poziv traje najviše 5 sekundi (`PaymentProcessing:ProviderTimeout`). Za neriješen pokušaj Wolverine zakazuje dodatnu provjeru po isteku 30 sekundi od kreiranja plaćanja (`PaymentProcessing:PendingTimeout`).
+
+Po isteku roka Payment traži otkazivanje ako transakcija još traje ili ne postoji. Potvrđena naplata nastavlja checkout. Tek potvrđeno odbijanje ili otkazivanje pokreće `PaymentFailed` i oslobađanje zaliha. Ako provajder ne može potvrditi ishod, plaćanje ostaje `Pending` za naredni automatski ili administratorski pokušaj.
 
 ```mermaid
 flowchart TD
@@ -274,6 +316,13 @@ Debug portovi: Identity 5101, Catalog 5102, Basket 5103, Inventory 5104, Order 5
 
 ## Testiranje
 
+GitHub Actions workflow [ShopHub CI](.github/workflows/ci.yml) pokreće se za push, pull request i ručno pokretanje. Dva posla se izvršavaju paralelno.
+
+- Backend koristi SDK iz `global.json`, radi Release build i pokreće unit testove. Integracijski testovi koriste privremeni SQL Server 2022 sa zasebnim testnim bazama i lozinkom generisanom za to pokretanje.
+- Frontend koristi Node.js 24 i pokreće `npm ci`, `npm run lint` i `npm run build`.
+
+CI ne zahtijeva lokalni `.env`. Distribuirani checkout E2E scenariji pokreću se zasebno u namjenskom Docker okruženju.
+
 Testovi su organizovani u Unit, Integration i End-to-End cjeline.
 
 ### Unit i Integration testovi
@@ -291,6 +340,8 @@ $sqlPassword = ((Get-Content .env | Where-Object { $_ -match '^SQL_SERVER_PASSWO
 $sqlPort = ((Get-Content .env | Where-Object { $_ -match '^SQL_SERVER_PORT=' }) -split '=', 2)[1]
 $env:SHOPHUB_INVENTORY_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=InventoryTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_BASKET_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=BasketTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_PAYMENT_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=PaymentTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_CATALOG_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=CatalogTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 dotnet test ShopHub.slnx -c Release
 ```
 
@@ -339,6 +390,7 @@ Base URL: `http://localhost:5000`. Svi poslovni API zahtjevi prolaze kroz Gatewa
 | Inventory | `GET /api/inventory/availability/{productId}` | Public |
 | Order | `GET, POST /api/orders`, `GET /api/orders/{id}` | Customer |
 | Order | `GET /api/admin/orders`, `GET /api/admin/orders/{id}` | Admin |
+| Order | `POST /api/admin/orders/{id}/cancel?phase={phase}` | Admin |
 | Order | `POST /api/admin/orders/{id}/retry-checkout/{phase}`, `POST /api/admin/orders/{id}/retry-stock-commit` | Admin |
 | Payment | `GET /api/payments/order/{orderId}` | Owner ili Admin |
 
@@ -369,7 +421,7 @@ Servisi izlažu health endpointe `/health/live`, `/health/ready` i `/health` za 
 
 ShopHub je namijenjen tehničkoj demonstraciji i lokalnom razvoju, a ne neposrednom produkcijskom korištenju.
 
-- Plaćanje je simulirano; potpuna reconciliation obrada prekinutih `Pending` plaćanja ostaje buduće unapređenje.
+- Plaćanje je simulirano. Integracija stvarnog provajdera zahtijeva podršku za idempotentnu naplatu, provjeru statusa i sigurno otkazivanje.
 - Infrastruktura koristi lokalnu konfiguraciju, HTTP i jednu SQL Server instancu.
 - Produkcijski TLS, upravljanje tajnama, visoka dostupnost, CI/CD i load testing nisu obuhvaćeni trenutnim opsegom.
 - Automatizovani browser E2E testovi nisu dio postojeće testne strukture.

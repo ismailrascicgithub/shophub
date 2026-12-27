@@ -1,4 +1,4 @@
-namespace ShopHub.Order.Features.Orders.Shared;
+namespace ShopHub.Order.Application.Features.Orders.Shared;
 
 public sealed record OrderSummaryResponse(
     Guid Id,

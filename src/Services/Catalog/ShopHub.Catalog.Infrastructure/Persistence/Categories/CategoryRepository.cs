@@ -1,8 +1,8 @@
+using ShopHub.Catalog.Application.Features.Categories;
 using Microsoft.EntityFrameworkCore;
 using ShopHub.Catalog.Domain.Entities;
-using ShopHub.Catalog.Features.Categories;
 
-namespace ShopHub.Catalog.Infrastructure.Persistence;
+namespace ShopHub.Catalog.Infrastructure.Persistence.Categories;
 
 internal sealed class CategoryRepository(CatalogDbContext dbContext) : ICategoryRepository
 {

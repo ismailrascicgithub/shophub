@@ -1,3 +1,4 @@
+using ShopHub.Inventory.Application;
 using ShopHub.Common.Exceptions;
 using ShopHub.Inventory.Domain;
 

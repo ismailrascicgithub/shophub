@@ -1,6 +1,6 @@
 using ShopHub.Identity.Domain.Entities;
 
-namespace ShopHub.Identity.Features.Profile.Shared;
+namespace ShopHub.Identity.Application.Features.Profile.Shared;
 
 public sealed record UserProfileResponse(
     Guid Id,

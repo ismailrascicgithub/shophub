@@ -5,10 +5,13 @@ using ShopHub.Order.Domain.Entities;
 using ShopHub.Order.Domain.Enums;
 using OrderEntity = ShopHub.Order.Domain.Entities.Order;
 
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Application.Features.Checkout;
 
 public sealed class CheckoutOrchestrator(
-    IOrderUnitOfWork unitOfWork,
+    IOrderRepository orders,
+    ICheckoutSagaRepository sagas,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
     ILogger<CheckoutOrchestrator> logger)
 {
     public async Task StartAsync(
@@ -19,7 +22,7 @@ public sealed class CheckoutOrchestrator(
             message.OrderId,
             cancellationToken);
 
-        var existingSaga = await unitOfWork.LoadSagaAsync(message.OrderId, cancellationToken);
+        var existingSaga = await sagas.LoadSagaAsync(message.OrderId, cancellationToken);
 
         if (existingSaga is not null)
         {
@@ -32,9 +35,9 @@ public sealed class CheckoutOrchestrator(
             order.Id,
             message.CorrelationId);
 
-        unitOfWork.AddSaga(saga);
+        sagas.AddSaga(saga);
 
-        await unitOfWork.PublishAsync(
+        await publisher.PublishAsync(
             new ReserveStock(
                 order.Id,
                 GetItems(order),
@@ -61,17 +64,26 @@ public sealed class CheckoutOrchestrator(
                 order.MarkStockReserved();
                 order.MarkPaymentProcessing();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new ProcessPayment(
                         order.Id,
                         order.UserId,
                         order.TotalAmount,
                         order.Currency,
-                        order.RequestedPaymentOutcome ==
-                            PaymentOutcome.Failure,
+                        await orders.GetPaymentOutcomeAsync(order.Id, cancellationToken) == PaymentOutcome.Failure,
                         saga.CorrelationId));
             },
-            cancellationToken);
+            cancellationToken,
+            onCancelled: ReleaseLateReservationAsync);
+    }
+
+    private async Task ReleaseLateReservationAsync(CheckoutSaga saga, CancellationToken cancellationToken)
+    {
+        await publisher.PublishAsync(new ReleaseStock(saga.OrderId, saga.CorrelationId));
+        await unitOfWork.SaveAsync(cancellationToken);
+
+        logger.LogInformation("Requested release of a late reservation for cancelled order {OrderId}",
+            saga.OrderId);
     }
 
     public Task HandleAsync(
@@ -87,7 +99,7 @@ public sealed class CheckoutOrchestrator(
                 order.MarkStockRejected(message.Reason);
                 order.MarkCancelled();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new OrderCancelled(
                         order.Id,
                         message.Reason,
@@ -108,7 +120,7 @@ public sealed class CheckoutOrchestrator(
             {
                 order.MarkPaymentSucceeded();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new CommitStock(
                         order.Id,
                         saga.CorrelationId));
@@ -129,7 +141,7 @@ public sealed class CheckoutOrchestrator(
                 order.MarkPaymentFailed(message.Reason);
                 order.MarkCompensating();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new ReleaseStock(
                         order.Id,
                         saga.CorrelationId));
@@ -149,7 +161,7 @@ public sealed class CheckoutOrchestrator(
             {
                 order.MarkConfirmed();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new OrderConfirmed(
                         order.Id,
                         order.UserId,
@@ -171,7 +183,7 @@ public sealed class CheckoutOrchestrator(
             {
                 order.MarkCancelled();
 
-                await unitOfWork.PublishAsync(
+                await publisher.PublishAsync(
                     new OrderCancelled(
                         order.Id,
                         order.FailureReason
@@ -186,9 +198,10 @@ public sealed class CheckoutOrchestrator(
         CheckoutSagaState expectedState,
         CheckoutSagaState nextState,
         Func<OrderEntity, CheckoutSaga, Task> operation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CheckoutSaga, CancellationToken, Task>? onCancelled = null)
     {
-        var saga = await unitOfWork.LoadSagaAsync(orderId, cancellationToken)
+        var saga = await sagas.LoadSagaAsync(orderId, cancellationToken)
             ?? throw new OrderNotFoundException(
                 "Checkout saga",
                 orderId);
@@ -202,6 +215,12 @@ public sealed class CheckoutOrchestrator(
 
         if (!saga.IsInState(expectedState))
         {
+            if (onCancelled is not null && saga.IsInState(CheckoutSagaState.Cancelled))
+            {
+                await onCancelled(saga, cancellationToken);
+                return;
+            }
+
             logger.LogWarning(
                 "Ignoring message for saga in state {CurrentState}; " +
                 "expected {ExpectedState}",
@@ -235,7 +254,7 @@ public sealed class CheckoutOrchestrator(
         Guid orderId,
         CancellationToken cancellationToken)
     {
-        return await unitOfWork.LoadOrderAsync(orderId, cancellationToken)
+        return await orders.LoadOrderAsync(orderId, cancellationToken)
             ?? throw new OrderNotFoundException(
                 "Order",
                 orderId);

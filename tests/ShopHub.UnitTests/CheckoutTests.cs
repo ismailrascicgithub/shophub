@@ -71,5 +71,5 @@ public sealed class CheckoutTests
     private static CustomerOrder CreateOrder() =>
         CustomerOrder.Create("customer", Guid.NewGuid(),
             new ShippingAddress("Demo Customer", "Main Street", "Sarajevo", "71000", "BA", "+38761123456"),
-            PaymentOutcome.Success, "0000000000000001");
+            "0000000000000001");
 }

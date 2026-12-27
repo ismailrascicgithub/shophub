@@ -1,4 +1,4 @@
-namespace ShopHub.Order.Features.Checkout;
+namespace ShopHub.Order.Application.Features.Checkout;
 
 public sealed class CheckoutRecoveryOptions
 {

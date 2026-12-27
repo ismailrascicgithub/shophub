@@ -124,10 +124,11 @@ export function AdminProductsPage() {
       };
 
       return editing
-        ? adminApi.updateProduct(editing.id, request)
+        ? adminApi.updateProduct(editing.id, { ...request, rowVersion: editing.rowVersion })
         : adminApi.createProduct(request);
     },
 
+    onError: invalidateProducts,
     onSuccess: async () => {
       setDialogOpen(false);
       setMessage('Product saved successfully.');
@@ -138,6 +139,7 @@ export function AdminProductsPage() {
   const deactivateMutation = useMutation({
     mutationFn: adminApi.deactivateProduct,
 
+    onError: invalidateProducts,
     onSuccess: async () => {
       setDeactivating(null);
       setMessage('Product deactivated successfully.');
@@ -454,7 +456,7 @@ export function AdminProductsPage() {
         onClose={() => setDeactivating(null)}
         onConfirm={() => {
           if (deactivating) {
-            deactivateMutation.mutate(deactivating.id, {
+            deactivateMutation.mutate(deactivating, {
               onError: () => setDeactivating(null),
             });
           }

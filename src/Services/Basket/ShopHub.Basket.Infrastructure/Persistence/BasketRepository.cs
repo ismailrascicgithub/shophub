@@ -1,6 +1,5 @@
+using ShopHub.Basket.Application.Features.Baskets;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Basket.Domain.Entities;
-using ShopHub.Basket.Features.Baskets;
 
 namespace ShopHub.Basket.Infrastructure.Persistence;
 
@@ -15,8 +14,6 @@ internal sealed class BasketRepository(BasketDbContext dbContext) : IBasketRepos
             .SingleOrDefaultAsync(basket => basket.UserId == userId, cancellationToken);
 
     public void Add(Domain.Entities.Basket basket) => dbContext.Baskets.Add(basket);
-    public void AddItem(BasketItem item) => dbContext.BasketItems.Add(item);
-    public void RemoveItem(BasketItem item) => dbContext.BasketItems.Remove(item);
 
     public async Task SaveAsync(Domain.Entities.Basket basket, CancellationToken cancellationToken)
     {

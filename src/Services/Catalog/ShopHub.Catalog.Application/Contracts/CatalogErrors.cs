@@ -1,4 +1,4 @@
-namespace ShopHub.Catalog.Contracts;
+namespace ShopHub.Catalog.Application.Contracts;
 
 public sealed class CatalogValidationException(Dictionary<string, string[]> errors) : Exception
 {

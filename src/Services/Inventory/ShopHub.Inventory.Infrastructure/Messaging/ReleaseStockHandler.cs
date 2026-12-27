@@ -1,8 +1,10 @@
+using ShopHub.Inventory.Application.Features.Checkout;
+using ShopHub.Inventory.Application;
 using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
 using Wolverine;
 
-namespace ShopHub.Inventory.Features.Checkout;
+namespace ShopHub.Inventory.Infrastructure.Messaging;
 
 public static class ReleaseStockHandler
 {
@@ -20,9 +22,16 @@ public static class ReleaseStockHandler
                 ["CorrelationId"] = message.CorrelationId
             });
 
-        await operations.ReleaseAsync(
-            message.OrderId,
-            cancellationToken);
+        try
+        {
+            await operations.ReleaseAsync(message.OrderId, cancellationToken);
+        }
+        catch (StockNotFoundException ex) when (message.IfReserved && ex.ResourceId == message.OrderId)
+        {
+            // A reservation arriving later is compensated by the cancelled saga.
+            logger.LogInformation("No reservation exists for the cancelled order");
+            return;
+        }
 
         await bus.PublishAsync(
             new StockReleased(

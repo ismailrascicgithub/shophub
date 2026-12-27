@@ -1,6 +1,6 @@
 using ShopHub.Inventory.Domain;
 
-namespace ShopHub.Inventory.Features.Reservations;
+namespace ShopHub.Inventory.Application.Features.Reservations;
 
 internal static class ReservationValidator
 {

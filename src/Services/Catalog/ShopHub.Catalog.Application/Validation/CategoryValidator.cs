@@ -1,4 +1,4 @@
-namespace ShopHub.Catalog.Validation;
+namespace ShopHub.Catalog.Application.Validation;
 
 internal static class CategoryValidator
 {

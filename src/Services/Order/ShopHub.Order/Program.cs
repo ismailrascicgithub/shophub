@@ -1,3 +1,5 @@
+using ShopHub.Order.Infrastructure.Features.Checkout;
+using ShopHub.Order.Application.Features.Checkout;
 using Microsoft.Extensions.Options;
 using ShopHub.Order.Application;
 using ShopHub.Observability.Extensions;
@@ -7,7 +9,6 @@ using ShopHub.Common.Extensions;
 using ShopHub.Persistence.Extensions;
 using ShopHub.Order.Infrastructure.Clients;
 using ShopHub.Order.Features.Orders;
-using ShopHub.Order.Features.Checkout;
 using ShopHub.Messaging;
 using ShopHub.Order.Features.AdminOrders;
 
@@ -24,7 +25,11 @@ builder.AddShopHubCorrelation();
 builder.AddSqlServerPersistence<OrderDbContext>(
     enableRetryOnFailure: false);
 
-builder.Services.AddScoped<IOrderUnitOfWork, OrderUnitOfWork>();
+builder.Services.AddScoped<OrderSession>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ICheckoutSagaRepository, CheckoutSagaRepository>();
+builder.Services.AddScoped<IIntegrationEventPublisher, IntegrationEventPublisher>();
+builder.Services.AddScoped<IUnitOfWork, OrderUnitOfWork>();
 builder.Services.AddScoped<IOrderReader, OrderReadStore>();
 builder.Services.AddScoped<OrderQueries>();
 
@@ -86,6 +91,3 @@ app.MapOrderEndpoints();
 app.MapAdminOrderEndpoints();
 
 app.Run();
-
-
-

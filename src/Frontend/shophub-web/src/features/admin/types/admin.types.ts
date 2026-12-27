@@ -11,6 +11,7 @@ export interface CategoryRequest {
 }
 
 export interface AdminProduct {
+  rowVersion: string;
   id: string;
   categoryId: string;
   name: string;
@@ -86,6 +87,7 @@ export interface AdminOrderDetails extends AdminOrderSummary {
   items: AdminOrderItem[];
   checkoutRecovery: {
     phase: CheckoutRecoveryPhase;
+    paymentCancellationRequested: boolean;
     automaticAttempts: number;
     maxAutomaticAttempts: number;
     lastAttemptAt: string | null;

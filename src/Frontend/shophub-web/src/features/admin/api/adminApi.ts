@@ -70,16 +70,16 @@ export const adminApi = {
 
   updateProduct: (
     id: string,
-    request: ProductRequest,
+    request: ProductRequest & { rowVersion: string },
   ) =>
     apiClient.put<AdminProduct>(
       `/api/products/${id}`,
       request,
     ),
 
-  deactivateProduct: (id: string) =>
+  deactivateProduct: ({ id, rowVersion }: AdminProduct) =>
     apiClient.delete<void>(
-      `/api/products/${id}`,
+      `/api/products/${id}?rowVersion=${encodeURIComponent(rowVersion)}`,
     ),
 
   // ==========================================
@@ -178,6 +178,9 @@ export const adminApi = {
     apiClient.get<AdminOrderDetails>(
       `/api/admin/orders/${id}`,
     ),
+
+  cancelOrder: (id: string, phase: CheckoutRecoveryPhase) =>
+    apiClient.post<void>(`/api/admin/orders/${id}/cancel?phase=${phase}`, undefined),
 
   retryCheckout: (id: string, phase: CheckoutRecoveryPhase) =>
     apiClient.post<void>(`/api/admin/orders/${id}/retry-checkout/${phase}`, undefined),

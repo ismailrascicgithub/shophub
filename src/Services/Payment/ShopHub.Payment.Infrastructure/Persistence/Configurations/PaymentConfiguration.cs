@@ -44,7 +44,7 @@ public sealed class PaymentConfiguration
             .HasMaxLength(20)
             .IsRequired();
 
-        builder.Property(payment => payment.SimulateFailure)
+        builder.Property<bool>("SimulateFailure")
             .IsRequired();
 
         builder.Property(payment => payment.TransactionReference)

@@ -1,11 +1,13 @@
-﻿using ShopHub.Observability.Extensions;
+﻿using ShopHub.Inventory.Application.Features.Stock;
+using ShopHub.Inventory.Application.Features.Reservations;
+using ShopHub.Inventory.Application.Features.Checkout;
+using ShopHub.Inventory.Infrastructure.Messaging;
+using ShopHub.Observability.Extensions;
 using ShopHub.Inventory.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
 using ShopHub.Common.Extensions;
 using ShopHub.Inventory.Features.Stock;
 using ShopHub.Inventory.Infrastructure.Catalog;
-using ShopHub.Inventory.Features.Reservations;
-using ShopHub.Inventory.Features.Checkout;
 using ShopHub.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);

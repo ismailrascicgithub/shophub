@@ -1,5 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
-using ShopHub.Basket.Features.Checkout;
+﻿using ShopHub.Basket.Application.Features.Checkout;
+using Microsoft.Extensions.Logging;
 using ShopHub.Contracts.Checkout.V1;
 
 namespace ShopHub.Basket.Infrastructure.Messaging;

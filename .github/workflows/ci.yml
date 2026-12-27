@@ -1,0 +1,77 @@
+name: ShopHub CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shophub-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore ShopHub.slnx
+      - run: dotnet build ShopHub.slnx -c Release --no-restore
+      - name: Unit tests
+        run: dotnet test tests/ShopHub.UnitTests -c Release --no-build
+      - name: SQL Server integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MSSQL_SA_PASSWORD="Ci!9$(openssl rand -hex 20)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          docker run -d --name shophub-sql -p 127.0.0.1:1433:1433 \
+            -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD \
+            mcr.microsoft.com/mssql/server:2022-latest
+          trap 'docker rm -f shophub-sql' EXIT
+
+          for attempt in {1..60}; do
+            if docker exec shophub-sql /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -l 2 -Q "SELECT 1" >/dev/null 2>&1; then
+              break
+            fi
+            if [[ $attempt == 60 ]]; then
+              echo "SQL Server did not become ready"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          for service in Basket Catalog Inventory Payment; do
+            export "SHOPHUB_${service^^}_TEST_CONNECTION=Server=tcp:127.0.0.1,1433;Database=${service}TestDb;User Id=sa;Password=$MSSQL_SA_PASSWORD;TrustServerCertificate=True"
+          done
+          for project in tests/*.IntegrationTests; do
+            dotnet test "$project" -c Release --no-build
+          done
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/Frontend/shophub-web
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Frontend/shophub-web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

@@ -1,3 +1,4 @@
+using ShopHub.Order.Application.Features.Orders.Shared;
 using Microsoft.Extensions.Logging;
 using ShopHub.Order.Application;
 using ShopHub.Order.Domain;
@@ -5,14 +6,15 @@ using ShopHub.Order.Domain;
 using ShopHub.Contracts.Checkout.V1;
 using ShopHub.Order.Domain.Enums;
 using ShopHub.Order.Domain.ValueObjects;
-using ShopHub.Order.Features.Orders.Shared;
 using ShopHub.Order.Application.Clients;
 using OrderEntity = ShopHub.Order.Domain.Entities.Order;
 
-namespace ShopHub.Order.Features.Orders.CreateOrder;
+namespace ShopHub.Order.Application.Features.Orders.CreateOrder;
 
 public sealed class CreateOrderHandler(
-    IOrderUnitOfWork unitOfWork,
+    IOrderRepository orders,
+    IIntegrationEventPublisher publisher,
+    IUnitOfWork unitOfWork,
     IBasketClient basketClient,
     ICatalogClient catalogClient,
     ILogger<CreateOrderHandler> logger)
@@ -26,14 +28,14 @@ public sealed class CreateOrderHandler(
     {
         CreateOrderValidator.Validate(request);
 
-        var existingOrder = await unitOfWork.FindByCheckoutIdAsync(
+        var existingOrder = await orders.FindByCheckoutIdAsync(
             userId,
             request.CheckoutId,
             cancellationToken);
 
         if (existingOrder is not null)
         {
-            EnsureSameRequest(existingOrder, request);
+            await EnsureSameRequestAsync(existingOrder, request, cancellationToken);
 
             return OrderResponse.FromEntity(existingOrder);
         }
@@ -93,16 +95,23 @@ public sealed class CreateOrderHandler(
             userId,
             request.CheckoutId,
             shippingAddress,
-            paymentOutcome,
             basketVersion);
 
         var products = await catalogClient.GetProductsAsync(
             basket.Items.Select(item => item.ProductId).ToArray(),
             cancellationToken);
 
+        var expected = request.ExpectedItems!.ToDictionary(i => i.ProductId);
+        if (expected.Count != basket.Items.Count)
+            throw new CheckoutChangedException();
+
         foreach (var basketItem in basket.Items)
         {
             var product = products[basketItem.ProductId];
+            if (!expected.TryGetValue(basketItem.ProductId, out var line) ||
+                line.Quantity != basketItem.Quantity || line.UnitPrice != product.Price)
+                throw new CheckoutChangedException();
+
             order.AddItem(
                 product.Id,
                 product.Name,
@@ -112,11 +121,11 @@ public sealed class CreateOrderHandler(
 
         order.EnsureReadyForCheckout();
 
-        unitOfWork.AddOrder(order);
+        orders.AddOrder(order, paymentOutcome);
 
         correlationId ??= Guid.NewGuid().ToString("N");
 
-        await unitOfWork.PublishAsync(
+        await publisher.PublishAsync(
             new OrderCreated(
                 order.Id,
                 correlationId));
@@ -128,16 +137,16 @@ public sealed class CreateOrderHandler(
         }
         catch (OrderWriteConflictException)
         {
-            var concurrentOrder = await unitOfWork.FindByCheckoutIdAsync(
+            var concurrentOrder = await orders.FindByCheckoutIdAsync(
                 userId, request.CheckoutId, cancellationToken);
 
             if (concurrentOrder is not null)
             {
-                EnsureSameRequest(concurrentOrder, request);
+                await EnsureSameRequestAsync(concurrentOrder, request, cancellationToken);
                 return OrderResponse.FromEntity(concurrentOrder);
             }
 
-            var basketOrderId = await unitOfWork.FindActiveBasketOrderAsync(
+            var basketOrderId = await orders.FindActiveBasketOrderAsync(
                 userId, basketVersion, cancellationToken);
 
             if (basketOrderId is Guid existingOrderId)
@@ -161,9 +170,10 @@ public sealed class CreateOrderHandler(
         return OrderResponse.FromEntity(order);
     }
 
-    private static void EnsureSameRequest(
+    private async Task EnsureSameRequestAsync(
         OrderEntity order,
-        CreateOrderRequest request)
+        CreateOrderRequest request,
+        CancellationToken cancellationToken)
     {
         var address = request.ShippingAddress!;
 
@@ -171,7 +181,11 @@ public sealed class CreateOrderHandler(
             request.PaymentOutcome!,
             ignoreCase: true);
 
-        if (order.RequestedPaymentOutcome != paymentOutcome ||
+        var expected = request.ExpectedItems!.ToDictionary(i => i.ProductId);
+        if (order.Items.Count != expected.Count ||
+            order.Items.Any(i => !expected.TryGetValue(i.ProductId, out var line) ||
+                i.Quantity != line.Quantity || i.UnitPrice != line.UnitPrice) ||
+            await orders.GetPaymentOutcomeAsync(order.Id, cancellationToken) != paymentOutcome ||
             order.ShippingAddress.FullName != address.FullName!.Trim() ||
             order.ShippingAddress.Street != address.Street!.Trim() ||
             order.ShippingAddress.City != address.City!.Trim() ||

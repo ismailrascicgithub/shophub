@@ -67,6 +67,11 @@ export function AdminOrderDetailsPage() {
     refetchOnWindowFocus: true,
   });
 
+  const cancellation = useMutation({
+    mutationFn: (phase: CheckoutRecoveryPhase) => adminApi.cancelOrder(orderId!, phase),
+    onSettled: () => order.refetch(),
+  });
+
   const retryCheckout = useMutation({
     mutationFn: (phase: CheckoutRecoveryPhase) => adminApi.retryCheckout(orderId!, phase),
     onSettled: () => order.refetch(),
@@ -112,13 +117,31 @@ export function AdminOrderDetailsPage() {
               <Alert
                 severity={recovery.needsReview ? 'warning' : 'info'}
                 action={recovery.needsReview && (
-                  <Button
-                    color="inherit"
-                    disabled={retryCheckout.isPending}
-                    onClick={() => retryCheckout.mutate(recovery.phase)}
-                  >
-                    {recoveryLabels[recovery.phase].action}
-                  </Button>
+                  <Stack direction="row">
+                    {(recovery.phase === 'AwaitingStock' ||
+                      (recovery.phase === 'AwaitingPayment' && !recovery.paymentCancellationRequested)) && (
+                      <Button
+                        color="error"
+                        disabled={cancellation.isPending || retryCheckout.isPending}
+                        onClick={() => {
+                          if (window.confirm('Request cancellation? A completed payment will still be honoured.')) {
+                            cancellation.mutate(recovery.phase);
+                          }
+                        }}
+                      >
+                        Cancel order
+                      </Button>
+                    )}
+                    <Button
+                      color="inherit"
+                      disabled={retryCheckout.isPending || cancellation.isPending}
+                      onClick={() => retryCheckout.mutate(recovery.phase)}
+                    >
+                      {recovery.paymentCancellationRequested
+                        ? 'Retry cancellation'
+                        : recoveryLabels[recovery.phase].action}
+                    </Button>
+                  </Stack>
                 )}
               >
                 <Typography sx={{ fontWeight: 600 }}>
@@ -136,6 +159,13 @@ export function AdminOrderDetailsPage() {
                   </Typography>
                 )}
               </Alert>
+            )}
+            {recovery?.needsReview && recovery.phase === 'AwaitingStockCommit' && (
+              <Alert severity="info">Payment succeeded. Cancellation requires a refund.</Alert>
+            )}
+            {cancellation.isError && <Alert severity="error">{cancellation.error.message}</Alert>}
+            {recovery?.paymentCancellationRequested && (
+              <Alert severity="info">Cancellation requested. Waiting for confirmation.</Alert>
             )}
             {retryCheckout.isError && (
               <Alert severity="error">{retryCheckout.error.message}</Alert>

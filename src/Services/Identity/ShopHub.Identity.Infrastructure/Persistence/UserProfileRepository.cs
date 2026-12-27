@@ -1,8 +1,8 @@
+using ShopHub.Identity.Application.Features.Profile.Shared;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShopHub.Identity.Domain.Entities;
-using ShopHub.Identity.Features.Profile.Shared;
 
 namespace ShopHub.Identity.Infrastructure.Persistence;
 

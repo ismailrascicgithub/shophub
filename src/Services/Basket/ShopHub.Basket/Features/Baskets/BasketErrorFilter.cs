@@ -1,4 +1,6 @@
+using ShopHub.Basket.Application.Features.Baskets;
 using ShopHub.Common.Exceptions;
+using ShopHub.Basket.Domain;
 
 namespace ShopHub.Basket.Features.Baskets;
 

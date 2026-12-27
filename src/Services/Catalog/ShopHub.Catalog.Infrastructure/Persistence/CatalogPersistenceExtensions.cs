@@ -1,8 +1,10 @@
+using ShopHub.Catalog.Infrastructure.Persistence.Products;
+using ShopHub.Catalog.Infrastructure.Persistence.Categories;
+using ShopHub.Catalog.Application.Features.Products;
+using ShopHub.Catalog.Application.Features.Categories;
+using ShopHub.Catalog.Application.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using ShopHub.Catalog.Contracts;
-using ShopHub.Catalog.Features.Categories;
-using ShopHub.Catalog.Features.Products;
 using ShopHub.Persistence.Extensions;
 
 namespace ShopHub.Catalog.Infrastructure.Persistence;

@@ -9,9 +9,11 @@ import type {
 export function mapCheckoutRequest(
   checkoutId: string,
   values: CheckoutFormValues,
+  expectedItems: CreateOrderRequest['expectedItems'],
 ): CreateOrderRequest {
   return {
     checkoutId,
+    expectedItems,
 
     shippingAddress: {
       fullName: values.fullName.trim(),

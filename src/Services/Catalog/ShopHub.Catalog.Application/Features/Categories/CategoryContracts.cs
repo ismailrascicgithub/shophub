@@ -1,4 +1,4 @@
-namespace ShopHub.Catalog.Features.Categories;
+namespace ShopHub.Catalog.Application.Features.Categories;
 
 public sealed record CreateCategoryRequest(
     string Name,

@@ -1,6 +1,6 @@
 using ShopHub.Catalog.Domain.Entities;
 
-namespace ShopHub.Catalog.Features.Categories;
+namespace ShopHub.Catalog.Application.Features.Categories;
 
 public interface ICategoryRepository
 {

@@ -88,6 +88,24 @@ namespace ShopHub.Payment.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0");
                         });
                 });
+
+            modelBuilder.Entity("ShopHub.Payment.Infrastructure.Payments.SimulatedProviderTransaction", b =>
+                {
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TransactionReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("PaymentId");
+
+                    b.ToTable("SimulatedProviderTransactions", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

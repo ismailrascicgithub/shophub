@@ -69,6 +69,12 @@ function New-CheckoutBody {
 
     @{
         checkoutId = $CheckoutId
+        expectedItems = @(
+            foreach ($item in (Invoke-RestMethod "$store/api/basket" -Headers $customerHeaders).items) {
+                $shown = $catalog.items | Where-Object { $_.id -eq $item.productId }
+                @{ productId = $item.productId; quantity = $item.quantity; unitPrice = $shown.price }
+            }
+        )
         paymentOutcome = $PaymentOutcome
         shippingAddress = @{
             fullName = 'Checkout Regression Test'
@@ -331,14 +337,23 @@ try {
         $paymentPaused = $false
         $customerHeaders = Get-CustomerHeaders
         Assert-Confirmed $paymentOrderId 4
-        Wait-For 'Payment reusing its existing result' {
+        Wait-For 'Payment publishing the original and retry results' {
             $lines = Invoke-Compose logs --no-color --since 4m payment
-            [bool]($lines | Select-String -SimpleMatch "Returning existing payment result for order $paymentOrderId")
+            @($lines | Where-Object {
+                $_.Contains("$paymentOrderId") -and $_.Contains('Payment result published with status')
+            }).Count -ge 2
         }
-        $lines = Invoke-Compose logs --no-color --since 4m payment
-        $providerCalls = @($lines | Select-String "Simulating payment [a-f0-9-]+ for order $paymentOrderId")
-        if ($providerCalls.Count -ne 1) { throw 'Expected the payment provider to be called once.' }
-        Write-Host 'PASS: payment recovery reuses one payment result and calls the simulator once.'
+        $query = @"
+SET NOCOUNT ON;
+SELECT COUNT(*) FROM PaymentDb.dbo.Payments p
+JOIN PaymentDb.dbo.SimulatedProviderTransactions t ON t.PaymentId = p.Id
+WHERE p.OrderId = '$paymentOrderId' AND t.TransactionReference = p.TransactionReference;
+"@
+        $charges = $query | docker compose exec -T sqlserver sh -c 'SQLCMDPASSWORD=$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -h -1 -W'
+        if ($LASTEXITCODE -ne 0 -or ($charges -join '').Trim() -ne '1') {
+            throw 'Expected one matching provider transaction for the recovered payment.'
+        }
+        Write-Host 'PASS: payment recovery publishes both results with one recorded charge.'
 
         $client.DefaultRequestHeaders.Authorization =
             [System.Net.Http.Headers.AuthenticationHeaderValue]::Parse($customerHeaders.Authorization)

@@ -1,6 +1,6 @@
+using ShopHub.Payment.Application.Features.Payments.Shared;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using ShopHub.Payment.Features.Payments.Shared;
 using PaymentEntity = ShopHub.Payment.Domain.Entities.Payment;
 
 namespace ShopHub.Payment.Infrastructure.Persistence;
@@ -16,9 +16,9 @@ public sealed class PaymentStore(PaymentDbContext dbContext) : IPaymentStore
             payment => payment.OrderId == orderId && (isAdmin || payment.UserId == userId), cancellationToken);
 
     public async Task<(PaymentEntity Payment, bool Created)> InsertOrLoadAsync(
-        PaymentEntity payment, CancellationToken cancellationToken)
+        PaymentEntity payment, bool simulateFailure, CancellationToken cancellationToken)
     {
-        dbContext.Payments.Add(payment);
+        dbContext.Payments.Add(payment).Property<bool>("SimulateFailure").CurrentValue = simulateFailure;
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -36,6 +36,9 @@ public sealed class PaymentStore(PaymentDbContext dbContext) : IPaymentStore
             return (existing, false);
         }
     }
+
+    public bool SimulatesFailure(PaymentEntity payment) =>
+        dbContext.Entry(payment).Property<bool>("SimulateFailure").CurrentValue;
 
     public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
     {
