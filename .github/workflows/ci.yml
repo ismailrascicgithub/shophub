@@ -74,4 +74,7 @@ jobs:
           cache-dependency-path: src/Frontend/shophub-web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
+      - run: npx playwright install chromium --with-deps --only-shell
+      - run: npm run test:e2e

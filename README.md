@@ -335,11 +335,31 @@ Debug portovi: Identity 5101, Catalog 5102, Basket 5103, Inventory 5104, Order 5
 GitHub Actions workflow [ShopHub CI](.github/workflows/ci.yml) pokreće se za push, pull request i ručno pokretanje. Dva posla se izvršavaju paralelno.
 
 - Backend koristi SDK iz `global.json`, radi Release build i pokreće unit testove. Integracijski testovi koriste privremeni SQL Server 2022 sa zasebnim testnim bazama i lozinkom generisanom za to pokretanje.
-- Frontend koristi Node.js 24 i pokreće `npm ci`, `npm run lint` i `npm run build`.
+- Frontend koristi Node.js 24 i pokreće lint, Vitest, produkcijski build i Playwright testove u Chromiumu.
 
 CI ne zahtijeva lokalni `.env`. Distribuirani checkout E2E scenariji pokreću se zasebno u namjenskom Docker okruženju.
 
 Testovi su organizovani u Unit, Integration i End-to-End cjeline.
+
+### Frontend testovi
+
+Iz korijenskog direktorija projekta pokreni sljedeće komande uz Node.js 24.
+
+```powershell
+cd src/Frontend/shophub-web
+npm ci
+npm run lint
+npm test
+npm run build
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+Vitest i React Testing Library provjeravaju pristup rutama, promjene količine i ponavljanje checkouta. MSW simulira HTTP odgovore za checkout. Za automatsko ponavljanje testova tokom razvoja koristi `npm run test:watch`.
+
+Playwright pokreće zaseban Vite server na `127.0.0.1:4173`. Testovi u pregledniku simuliraju Keycloak i API, uključujući osvježavanje korpe nakon potvrde stare narudžbe. SQL testovi u `ShopHub.Basket.IntegrationTests` provjeravaju očuvanje stavki i verzije u bazi. Za provjeru stvarnih servisa koristi distribuirane checkout testove.
+
+Početna stranica se učitava odmah. Katalog, korpa, checkout, profil, narudžbe i administratorske stranice učitavaju se tek pri otvaranju odgovarajuće rute. Za poređenje veličine početnog JavaScripta uključi i datoteke navedene u `modulepreload` oznakama u `dist/index.html`.
 
 ### Unit i Integration testovi
 

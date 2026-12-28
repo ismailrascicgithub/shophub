@@ -1,3 +1,5 @@
+import { lazy, Suspense, type ComponentType } from 'react'
+import { LoadingState } from '../../components/common/LoadingState'
 import { createBrowserRouter } from 'react-router-dom'
 
 import { MainLayout } from '../../components/layout/MainLayout'
@@ -8,28 +10,18 @@ import { roles } from '../../auth/auth.types'
 import { HomePage } from '../../pages/HomePage'
 import { NotFoundPage } from '../../pages/NotFoundPage'
 
-import { ProductsPage } from '../../features/catalog/pages/ProductsPage'
-import { ProductDetailsPage } from '../../features/catalog/pages/ProductDetailsPage'
-
-import { ProfilePage } from '../../features/profile/pages/ProfilePage'
-
-import { BasketPage } from '../../features/basket/pages/BasketPage'
-
-import { CheckoutPage } from '../../features/checkout/pages/CheckoutPage'
-
-import { OrdersPage } from '../../features/orders/pages/OrdersPage'
-import { OrderDetailsPage } from '../../features/orders/pages/OrderDetailsPage'
-
-import { RequireAdmin } from '../../features/admin/routes/RequireAdmin';
-import { AdminLayout } from '../../features/admin/layouts/AdminLayout';
-import { AdminDashboardPage } from '../../features/admin/pages/AdminDashboardPage';
-import { AdminCategoriesPage } from '../../features/admin/pages/AdminCategoriesPage';
-import { AdminProductsPage } from '../../features/admin/pages/AdminProductsPage';
-import { AdminInventoryPage } from '../../features/admin/pages/AdminInventoryPage';
-import { AdminOrdersPage } from '../../features/admin/pages/AdminOrdersPage';
-import { AdminOrderDetailsPage } from '../../features/admin/pages/AdminOrderDetailsPage';
+import { RequireAdmin } from '../../features/admin/routes/RequireAdmin'
 
 import { RouteErrorPage } from './RouteErrorPage'
+
+function lazyPage(load: () => Promise<ComponentType>) {
+  const Page = lazy(async () => ({ default: await load() }))
+  return (
+    <Suspense fallback={<LoadingState message="Loading page..." />}>
+      <Page />
+    </Suspense>
+  )
+}
 
 export const router = createBrowserRouter([
   {
@@ -45,11 +37,15 @@ export const router = createBrowserRouter([
       },
       {
         path: 'products',
-        element: <ProductsPage />,
+        element: lazyPage(() =>
+          import('../../features/catalog/pages/ProductsPage').then(m => m.ProductsPage),
+        ),
       },
       {
         path: 'products/:id',
-        element: <ProductDetailsPage />,
+        element: lazyPage(() =>
+          import('../../features/catalog/pages/ProductDetailsPage').then(m => m.ProductDetailsPage),
+        ),
       },
 
       // Customer routes
@@ -63,23 +59,33 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'profile',
-            element: <ProfilePage />,
+            element: lazyPage(() =>
+              import('../../features/profile/pages/ProfilePage').then(m => m.ProfilePage),
+            ),
           },
           {
             path: 'basket',
-            element: <BasketPage />,
+            element: lazyPage(() =>
+              import('../../features/basket/pages/BasketPage').then(m => m.BasketPage),
+            ),
           },
           {
             path: 'checkout',
-            element: <CheckoutPage />,
+            element: lazyPage(() =>
+              import('../../features/checkout/pages/CheckoutPage').then(m => m.CheckoutPage),
+            ),
           },
           {
             path: 'orders',
-            element: <OrdersPage />,
+            element: lazyPage(() =>
+              import('../../features/orders/pages/OrdersPage').then(m => m.OrdersPage),
+            ),
           },
           {
             path: 'orders/:id',
-            element: <OrderDetailsPage />,
+            element: lazyPage(() =>
+              import('../../features/orders/pages/OrderDetailsPage').then(m => m.OrderDetailsPage),
+            ),
           },
         ],
       },
@@ -90,31 +96,45 @@ export const router = createBrowserRouter([
         element: <RequireAdmin />,
         children: [
           {
-            element: <AdminLayout />,
+            element: lazyPage(() =>
+              import('../../features/admin/layouts/AdminLayout').then(m => m.AdminLayout),
+            ),
             children: [
               {
                 index: true,
-                element: <AdminDashboardPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminDashboardPage').then(m => m.AdminDashboardPage),
+                ),
               },
               {
                 path: 'categories',
-                element: <AdminCategoriesPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminCategoriesPage').then(m => m.AdminCategoriesPage),
+                ),
               },
               {
                 path: 'products',
-                element: <AdminProductsPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminProductsPage').then(m => m.AdminProductsPage),
+                ),
               },
               {
                 path: 'inventory',
-                element: <AdminInventoryPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminInventoryPage').then(m => m.AdminInventoryPage),
+                ),
               },
               {
                 path: 'orders',
-                element: <AdminOrdersPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminOrdersPage').then(m => m.AdminOrdersPage),
+                ),
               },
               {
                 path: 'orders/:id',
-                element: <AdminOrderDetailsPage />,
+                element: lazyPage(() =>
+                  import('../../features/admin/pages/AdminOrderDetailsPage').then(m => m.AdminOrderDetailsPage),
+                ),
               },
             ],
           },
