@@ -18,9 +18,31 @@ public static class OrderConfirmedHandler
             ["CorrelationId"] = message.CorrelationId
         });
 
-        if (await store.ApplyOnceAsync(message, cancellationToken))
+        var result = await store.ApplyOnceAsync(message, cancellationToken);
+        if (result.Status == ConfirmationStatus.Duplicate)
         {
-            logger.LogInformation("Purchased quantities removed from basket");
+            logger.LogDebug("Duplicate order confirmation ignored");
+            return;
+        }
+
+        var legacyItems = message.Items.Count(item => item.BasketItemId is null);
+        if (legacyItems > 0)
+            logger.LogWarning("Skipped {LegacyItems} order lines without BasketItemId", legacyItems);
+
+        if (result.Changes.Count == 0)
+        {
+            logger.LogInformation("Order confirmation processed without basket changes: {Reason}", result.Status);
+            return;
+        }
+
+        foreach (var change in result.Changes)
+        {
+            logger.LogInformation(
+                "Basket item {Action}: {BasketItemId}, product {ProductId}, previous quantity {PreviousQuantity}, " +
+                "removed {RemovedQuantity}, remaining {RemainingQuantity}",
+                change.RemainingQuantity == 0 ? "removed" : "reduced",
+                change.BasketItemId, change.ProductId, change.PreviousQuantity,
+                change.RemovedQuantity, change.RemainingQuantity);
         }
     }
 }

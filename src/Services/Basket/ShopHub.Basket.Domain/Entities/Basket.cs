@@ -79,26 +79,29 @@ public sealed class Basket
         return true;
     }
 
-    public void RemovePurchasedItems(IEnumerable<(Guid? BasketItemId, Guid ProductId, int Quantity)> purchased)
+    public IReadOnlyList<BasketItemChange> RemovePurchasedItems(
+        IEnumerable<(Guid? BasketItemId, Guid ProductId, int Quantity)> purchased)
     {
         var lines = purchased.ToArray();
         foreach (var line in lines)
             ValidateItem(line.ProductId, line.Quantity);
 
-        var changed = false;
+        var changes = new List<BasketItemChange>();
         foreach (var line in lines)
         {
             // Legacy confirmations without a line ID cannot safely identify a purchase.
             var item = _items.SingleOrDefault(x => x.Id == line.BasketItemId && x.ProductId == line.ProductId);
             if (item is null) continue;
-            if (item.Quantity <= line.Quantity)
+            var remaining = Math.Max(0, item.Quantity - line.Quantity);
+            changes.Add(new BasketItemChange(item.Id, item.ProductId, item.Quantity, remaining));
+            if (remaining == 0)
                 _items.Remove(item);
             else
-                item.ChangeQuantity(item.Quantity - line.Quantity);
-            changed = true;
+                item.ChangeQuantity(remaining);
         }
 
-        if (changed) Touch();
+        if (changes.Count > 0) Touch();
+        return changes;
     }
 
     private BasketItem? Find(Guid productId) => _items.SingleOrDefault(x => x.ProductId == productId);

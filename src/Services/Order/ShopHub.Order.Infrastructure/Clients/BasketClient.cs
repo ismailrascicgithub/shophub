@@ -33,6 +33,10 @@ public sealed class BasketClient(
                 return new BasketResponse([]);
             }
 
+            if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+                throw new ShopHub.Order.Domain.OrderRuleException(
+                    "Insufficient stock. Review the quantities in your basket.");
+
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning(

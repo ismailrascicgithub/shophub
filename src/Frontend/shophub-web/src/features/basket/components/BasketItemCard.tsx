@@ -29,6 +29,7 @@ import { formatCurrency }
 interface BasketItemCardProps {
   item: BasketItem
   product?: Product
+  available?: number
   disabled: boolean
   onUpdate: (quantity: number) => void
   onRemove: () => void
@@ -37,6 +38,7 @@ interface BasketItemCardProps {
 export function BasketItemCard({
   item,
   product,
+  available,
   disabled,
   onUpdate,
   onRemove,
@@ -97,6 +99,14 @@ export function BasketItemCard({
             </Alert>
           )}
 
+          {product?.isActive && (available == null || available < item.quantity) && (
+            <Alert severity="warning">
+              {available == null ? 'Unable to verify stock. Try again later.'
+                : available === 0 ? 'Out of stock. Remove this item to continue.'
+                : 'Only ' + available + ' in stock. Reduce the quantity to continue.'}
+            </Alert>
+          )}
+
           {product && !product.isActive && (
             <Alert severity="warning">
               This product is no longer active.
@@ -115,7 +125,7 @@ export function BasketItemCard({
           >
             <QuantitySelector
               value={item.quantity}
-              max={100}
+              max={Math.min(99, available ?? 0)}
               disabled={
                 disabled ||
                 !product ||

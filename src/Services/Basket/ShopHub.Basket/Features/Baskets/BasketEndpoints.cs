@@ -29,7 +29,9 @@ public static class BasketEndpoints
         group.MapGet("/checkout", GetCheckoutBasket)
             .WithName("GetCheckoutBasket")
             .WithSummary("Get basket quantities and version for checkout")
-            .Produces<CheckoutBasketResponse>();
+            .Produces<CheckoutBasketResponse>()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("/items", AddItem)
             .WithName("AddBasketItem")

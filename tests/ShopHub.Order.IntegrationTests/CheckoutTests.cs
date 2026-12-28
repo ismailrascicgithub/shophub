@@ -145,10 +145,32 @@ public sealed class CheckoutTests(CheckoutHost host) : IClassFixture<CheckoutHos
         return id;
     }
 
-    private async Task<Guid> Place(Guid checkout)
+    [Fact]
+    public async Task InsufficientStockRejectsCheckoutBeforeOrderCreation()
+    {
+        using var http = new HttpClient(new InsufficientStockHandler()) { BaseAddress = new Uri("http://basket/") };
+        var basket = new Infrastructure.Clients.BasketClient(http,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Infrastructure.Clients.BasketClient>.Instance);
+        await Assert.ThrowsAsync<Domain.OrderRuleException>(() => Place(Guid.NewGuid(), basket));
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        Assert.False(await db.Orders.AnyAsync(x => x.UserId == user));
+    }
+
+    private sealed class InsufficientStockHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Assert.Equal("/api/basket/checkout", request.RequestUri?.AbsolutePath);
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.UnprocessableEntity));
+        }
+    }
+
+    private async Task<Guid> Place(Guid checkout, IBasketClient? basket = null)
     {
         await using var scope = host.Services.CreateAsyncScope();
-        var handler = ActivatorUtilities.CreateInstance<CreateOrderHandler>(scope.ServiceProvider, clients, clients);
+        var handler = ActivatorUtilities.CreateInstance<CreateOrderHandler>(scope.ServiceProvider, basket ?? clients, clients);
         var request = new CreateOrderRequest(checkout,
             new("Demo Customer", "Main Street", "Sarajevo", "71000", "BA", "+38761123456"),
             "Success", [new(clients.Product, 1, 100m)]);

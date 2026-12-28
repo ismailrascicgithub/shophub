@@ -12,6 +12,10 @@ internal sealed class BasketErrorFilter : IEndpointFilter
         {
             return await next(context);
         }
+        catch (StockUnavailableException exception)
+        {
+            throw new DependencyUnavailableException(exception.Message);
+        }
         catch (BasketValidationException exception)
         {
             throw new RequestValidationException(exception.Errors);

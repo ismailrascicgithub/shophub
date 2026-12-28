@@ -146,11 +146,12 @@ export function BasketPage() {
           }}
         >
           <Stack spacing={2}>
-            {products.lines.map(({ item, product }) => (
+            {products.lines.map(({ item, product, available }) => (
               <BasketItemCard
                 key={item.productId}
                 item={item}
                 product={product}
+                available={available}
                 disabled={isBusy}
                 onUpdate={(quantity) => {
                   resetMutationErrors()

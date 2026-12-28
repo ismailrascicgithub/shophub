@@ -1,3 +1,4 @@
+import { inventoryApi } from '../../inventory/api/inventoryApi'
 import { useQueries } from '@tanstack/react-query'
 
 import { catalogApi }
@@ -28,14 +29,25 @@ export function useBasketProducts(
     })),
   })
 
+  const stock = useQueries({
+    queries: items.map(({ productId }) => ({
+      queryKey: ['inventory', 'availability', productId],
+      queryFn: ({ signal }) => inventoryApi.getAvailability(productId, signal),
+      staleTime: 0,
+      refetchInterval: 30_000,
+      retry: 1,
+    })),
+  })
+
   const lines = items.map((item, index) => ({
     item,
+    available: stock[index].isSuccess ? stock[index].data?.availableQuantity : undefined,
     product: queries[index]?.data,
     error: queries[index]?.error,
     isPending: queries[index]?.isPending ?? true,
   }))
 
-  const isPending = queries.some(
+  const isPending = stock.some(query => query.isPending) || queries.some(
     (query) => query.isPending,
   )
 
@@ -43,6 +55,8 @@ export function useBasketProducts(
     (line) =>
       !line.product ||
       !line.product.isActive ||
+      line.available == null ||
+      line.item.quantity > line.available ||
       Boolean(line.error),
   )
 

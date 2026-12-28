@@ -4,5 +4,5 @@ namespace ShopHub.Basket.Application.Features.Checkout;
 
 public interface IConfirmedCheckoutStore
 {
-    Task<bool> ApplyOnceAsync(OrderConfirmed confirmation, CancellationToken cancellationToken);
+    Task<CheckoutConfirmationResult> ApplyOnceAsync(OrderConfirmed confirmation, CancellationToken cancellationToken);
 }

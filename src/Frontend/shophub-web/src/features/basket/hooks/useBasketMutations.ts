@@ -19,13 +19,17 @@ export function useBasketMutations() {
     })
   }
 
+  const refreshStock = () => queryClient.invalidateQueries({ queryKey: ['inventory', 'availability'] })
+
   const addItem = useMutation({
     mutationFn: basketApi.addItem,
+    onError: refreshStock,
     onSuccess: invalidateBasket,
     retry: false,
   })
 
   const updateItem = useMutation({
+    onError: refreshStock,
     mutationFn: ({
       productId,
       quantity,
