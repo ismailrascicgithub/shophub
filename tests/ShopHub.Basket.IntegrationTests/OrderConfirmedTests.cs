@@ -1,3 +1,4 @@
+using ShopHub.Basket.Application.Features.Baskets;
 using ShopHub.Basket.Application.Features.Checkout;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
@@ -20,18 +21,7 @@ public sealed class OrderConfirmedTests
     [InlineData(true, true)]
     public async Task ConfirmationOnlyChangesOriginalLineOnce(bool replace, bool sameProduct)
     {
-        var connectionString = Environment.GetEnvironmentVariable("SHOPHUB_BASKET_TEST_CONNECTION");
-        if (string.IsNullOrWhiteSpace(connectionString) ||
-            !string.Equals(new SqlConnectionStringBuilder(connectionString).InitialCatalog,
-                "BasketTestDb", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("SHOPHUB_BASKET_TEST_CONNECTION must point to BasketTestDb.");
-        }
-
-        var builder = WebApplication.CreateBuilder();
-        builder.Configuration["ConnectionStrings:Database"] = connectionString;
-        builder.AddBasketPersistence();
-        await using var application = builder.Build();
+        await using var application = BuildApplication();
 
         var basket = CustomerBasket.Create(Guid.NewGuid().ToString("N"));
         var productId = Guid.NewGuid();
@@ -97,5 +87,56 @@ public sealed class OrderConfirmedTests
             Assert.Equal(1, await db.ProcessedCheckouts.CountAsync(item => item.OrderId == confirmation.OrderId));
             return Convert.ToHexString(saved.RowVersion);
         }
+    }
+
+    [Fact]
+    public async Task StaleQuantityChangeCannotUndoPurchasedQuantityRemoval()
+    {
+        await using var app = BuildApplication();
+        await using var editor = app.Services.CreateAsyncScope();
+        var db = editor.ServiceProvider.GetRequiredService<BasketDbContext>();
+        await db.Database.MigrateAsync();
+        var basket = CustomerBasket.Create(Guid.NewGuid().ToString("N"));
+        var product = Guid.NewGuid();
+        basket.AddItem(product, 3);
+        db.Baskets.Add(basket);
+        await db.SaveChangesAsync();
+
+        var orderId = Guid.NewGuid();
+        try
+        {
+            await using var processor = app.Services.CreateAsyncScope();
+            var store = processor.ServiceProvider.GetRequiredService<IConfirmedCheckoutStore>();
+            var line = new CheckoutItem(product, 1, Assert.Single(basket.Items).Id);
+            Assert.True(await store.ApplyOnceAsync(new OrderConfirmed(orderId, basket.UserId, [line], "test"), default));
+
+            var repository = editor.ServiceProvider.GetRequiredService<IBasketRepository>();
+            basket.ChangeQuantity(product, 4);
+            await Assert.ThrowsAsync<BasketConflictException>(() => repository.SaveAsync(basket, default));
+            var saved = await repository.GetAsync(basket.UserId, default);
+            Assert.NotNull(saved);
+            Assert.Equal(2, Assert.Single(saved.Items).Quantity);
+        }
+        finally
+        {
+            await db.ProcessedCheckouts.Where(x => x.OrderId == orderId).ExecuteDeleteAsync();
+            await db.Baskets.Where(x => x.Id == basket.Id).ExecuteDeleteAsync();
+        }
+    }
+
+    private static WebApplication BuildApplication()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("SHOPHUB_BASKET_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString) ||
+            !string.Equals(new SqlConnectionStringBuilder(connectionString).InitialCatalog,
+                "BasketTestDb", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("SHOPHUB_BASKET_TEST_CONNECTION must point to BasketTestDb.");
+        }
+
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["ConnectionStrings:Database"] = connectionString;
+        builder.AddBasketPersistence();
+        return builder.Build();
     }
 }

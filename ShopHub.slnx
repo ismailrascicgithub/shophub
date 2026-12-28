@@ -50,7 +50,9 @@
   <Folder Name="/tests/">
     <Project Path="tests/ShopHub.Basket.IntegrationTests/ShopHub.Basket.IntegrationTests.csproj" />
     <Project Path="tests/ShopHub.Catalog.IntegrationTests/ShopHub.Catalog.IntegrationTests.csproj" />
+    <Project Path="tests/ShopHub.Identity.IntegrationTests/ShopHub.Identity.IntegrationTests.csproj" />
     <Project Path="tests/ShopHub.Inventory.IntegrationTests/ShopHub.Inventory.IntegrationTests.csproj" />
+    <Project Path="tests/ShopHub.Order.IntegrationTests/ShopHub.Order.IntegrationTests.csproj" />
     <Project Path="tests/ShopHub.Payment.IntegrationTests/ShopHub.Payment.IntegrationTests.csproj" />
     <Project Path="tests/ShopHub.UnitTests/ShopHub.UnitTests.csproj" />
   </Folder>
