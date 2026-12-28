@@ -50,7 +50,7 @@ jobs:
             sleep 2
           done
 
-          for service in Basket Catalog Inventory Payment; do
+          for service in Basket Catalog Identity Inventory Order Payment; do
             export "SHOPHUB_${service^^}_TEST_CONNECTION=Server=tcp:127.0.0.1,1433;Database=${service}TestDb;User Id=sa;Password=$MSSQL_SA_PASSWORD;TrustServerCertificate=True"
           done
           for project in tests/*.IntegrationTests; do

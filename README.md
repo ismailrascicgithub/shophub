@@ -139,7 +139,9 @@ ShopHub/
 │   ├── ShopHub.UnitTests/
 │   ├── ShopHub.Basket.IntegrationTests/
 │   ├── ShopHub.Catalog.IntegrationTests/
+│   ├── ShopHub.Identity.IntegrationTests/
 │   ├── ShopHub.Inventory.IntegrationTests/
+│   ├── ShopHub.Order.IntegrationTests/
 │   ├── ShopHub.Payment.IntegrationTests/
 │   └── ShopHub.Checkout.EndToEndTests/
 ├── .env.example
@@ -356,10 +358,14 @@ $env:SHOPHUB_INVENTORY_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database
 $env:SHOPHUB_BASKET_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=BasketTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_PAYMENT_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=PaymentTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 $env:SHOPHUB_CATALOG_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=CatalogTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_IDENTITY_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=IdentityTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
+$env:SHOPHUB_ORDER_TEST_CONNECTION = "Server=tcp:127.0.0.1,$sqlPort;Database=OrderTestDb;User Id=sa;Password=$sqlPassword;TrustServerCertificate=True"
 dotnet test ShopHub.slnx -c Release
 ```
 
 Koristi isključivo namjenske testne baze jer testovi mogu mijenjati ili ponovo kreirati njihove podatke.
+
+Order testovi koriste SQL Server i lokalne Wolverine redove za provjeru Outboxa. Basket i Catalog odgovore simuliraju testni klijenti. Za provjeru komunikacije preko RabbitMQ-a koristi end-to-end testove.
 
 ### End-to-End checkout testovi
 
