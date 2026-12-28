@@ -53,7 +53,7 @@ export function AddToBasket({
   const maximumQuantity = Math.max(
     0,
     Math.min(
-      100 - existingQuantity,
+      99 - existingQuantity,
       (availableQuantity ?? 0) - existingQuantity,
     ),
   )

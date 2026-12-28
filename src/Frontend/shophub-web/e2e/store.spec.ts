@@ -22,6 +22,7 @@ async function store(page: Page) {
     `,
   }))
   const state = {
+    available: 5,
     items: [{ id: 'original', productId: mouse, quantity: 1 }],
     version: '0000000000000001',
     active: [] as { orderId: string; basketVersion: string; productIds: string[]; awaitingPayment: boolean }[],
@@ -44,7 +45,7 @@ async function store(page: Page) {
       return route.fulfill({ status: 204 })
     }
     if (path.startsWith('/api/inventory/availability/')) {
-      return route.fulfill({ json: { productId: path.split('/').pop(), availableQuantity: 5 } })
+      return route.fulfill({ json: { productId: path.split('/').pop(), availableQuantity: state.available } })
     }
     if (path === '/api/basket/items' && method === 'POST') {
       state.items = [{ id: 'replacement', ...req.postDataJSON() }]
@@ -82,6 +83,37 @@ async function store(page: Page) {
   })
   return state
 }
+
+test('one remaining unit cannot be increased and a stock drop blocks checkout', async ({ page }) => {
+  const state = await store(page)
+  state.available = 1
+  await page.goto('/basket')
+  await expect(page.getByRole('button', { name: 'Increase quantity' })).toBeDisabled()
+  state.available = 0
+  await page.getByText('Proceed to checkout').click()
+  await expect(page.getByText(/Some products are unavailable/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Place order' })).toBeDisabled()
+  await page.getByText('Back to basket').click()
+  await expect(page.getByText(/Out of stock/)).toBeVisible()
+  await expect(page.getByText('Proceed to checkout')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeEnabled()
+  expect(state.writes).toEqual([])
+})
+
+test('customer can reduce an excessive quantity until checkout is available', async ({ page }) => {
+  const state = await store(page)
+  state.available = 1
+  state.items[0].quantity = 3
+  await page.goto('/basket')
+  await expect(page.getByText(/Only 1 in stock/)).toBeVisible()
+  await expect(page.getByText('Proceed to checkout')).toBeDisabled()
+  const decrease = page.getByRole('button', { name: 'Decrease quantity' })
+  await decrease.click()
+  await expect(page.getByLabel('My basket, 2 items')).toBeVisible()
+  await decrease.click()
+  await expect(page.getByText('Proceed to checkout')).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Increase quantity' })).toBeDisabled()
+})
 
 test('customer cannot load the admin dashboard', async ({ page }) => {
   await store(page)

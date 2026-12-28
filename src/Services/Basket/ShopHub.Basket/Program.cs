@@ -1,6 +1,7 @@
 ﻿using ShopHub.Basket.Application.Features.Baskets;
 using ShopHub.Basket.Features.Baskets;
 using ShopHub.Basket.Infrastructure.Catalog;
+using ShopHub.Basket.Infrastructure;
 using ShopHub.Basket.Infrastructure.Messaging;
 using ShopHub.Basket.Infrastructure.Persistence;
 using ShopHub.Common.Authentication;
@@ -28,6 +29,13 @@ builder.AddShopHubAuthentication();
 builder.AddShopHubAuthorization();
 
 builder.AddCatalogClient();
+
+builder.Services.AddHttpClient<IStockClient, StockClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Inventory:BaseUrl"]
+        ?? throw new InvalidOperationException("Inventory BaseUrl is required."));
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddScoped<BasketService>();
 

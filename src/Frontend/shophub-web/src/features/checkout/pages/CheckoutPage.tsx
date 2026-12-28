@@ -133,6 +133,9 @@ export function CheckoutPage() {
       })).sort((a, b) => a.productId.localeCompare(b.productId))),
 
     onError: async (error) => {
+      if (error instanceof ApiError && error.status === 422) {
+        await queryClient.invalidateQueries({ queryKey: ['inventory', 'availability'] })
+      }
       if (error instanceof ApiError && error.problem.type === 'urn:shophub:checkout:items-changed') {
         await Promise.all([
           basketQuery.refetch(),
@@ -166,7 +169,7 @@ export function CheckoutPage() {
       return
     }
     await handleSubmit(async (values) => {
-      if (submissionLock.current || !userId) {
+      if (submissionLock.current || !canSubmit) {
         return
       }
 

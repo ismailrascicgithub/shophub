@@ -7,7 +7,7 @@ namespace ShopHub.Basket.Infrastructure.Persistence;
 
 public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirmedCheckoutStore
 {
-    public async Task<bool> ApplyOnceAsync(OrderConfirmed message, CancellationToken cancellationToken)
+    public async Task<CheckoutConfirmationResult> ApplyOnceAsync(OrderConfirmed message, CancellationToken cancellationToken)
     {
         await using var transaction =
             await dbContext.Database.BeginTransactionAsync(
@@ -21,7 +21,7 @@ public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirm
 
         if (alreadyProcessed)
         {
-            return false;
+            return new(ConfirmationStatus.Duplicate, []);
         }
 
         var basket = await dbContext.Baskets.Include(b => b.Items)
@@ -29,7 +29,9 @@ public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirm
                 value => value.UserId == message.UserId,
                 cancellationToken);
 
-        basket?.RemovePurchasedItems(message.Items.Select(item => (item.BasketItemId, item.ProductId, item.Quantity)));
+        var wasEmpty = basket?.Items.Count == 0;
+        var changes = basket?.RemovePurchasedItems(
+            message.Items.Select(item => (item.BasketItemId, item.ProductId, item.Quantity))) ?? [];
 
         dbContext.ProcessedCheckouts.Add(
             ProcessedCheckout.Create(message.OrderId));
@@ -40,6 +42,10 @@ public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirm
         await transaction.CommitAsync(
             cancellationToken);
 
-        return true;
+        var status = basket is null ? ConfirmationStatus.BasketNotFound
+            : wasEmpty ? ConfirmationStatus.EmptyBasket
+            : changes.Count == 0 ? ConfirmationStatus.NoMatch
+            : ConfirmationStatus.Changed;
+        return new(status, changes);
     }
 }
