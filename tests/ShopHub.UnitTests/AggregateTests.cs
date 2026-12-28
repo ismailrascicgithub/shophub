@@ -53,6 +53,27 @@ public sealed class AggregateTests
         Assert.Empty(basket.Items);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ConfirmationCannotRemoveReplacementOrTouchBasket(bool legacy)
+    {
+        var basket = CustomerBasket.Create("buyer");
+        var product = Guid.NewGuid();
+        basket.AddItem(product, 1);
+        var original = Assert.Single(basket.Items);
+        basket.Clear();
+        basket.AddItem(product, 1);
+        var replacement = Assert.Single(basket.Items);
+        var updatedAt = basket.UpdatedAt;
+
+        basket.RemovePurchasedItems([(legacy ? null : original.Id, product, 1)]);
+
+        Assert.NotEqual(original.Id, replacement.Id);
+        Assert.Same(replacement, Assert.Single(basket.Items));
+        Assert.Equal(updatedAt, basket.UpdatedAt);
+    }
+
     [Fact]
     public void ConfirmationPreservesAdditionalUnitsAndUnrelatedProducts()
     {
@@ -63,7 +84,10 @@ public sealed class AggregateTests
         basket.AddItem(first, 4);
         basket.AddItem(second, 1);
         basket.AddItem(third, 2);
-        basket.RemovePurchasedItems([(first, 3), (second, 2), (Guid.NewGuid(), 1)]);
+        basket.RemovePurchasedItems([
+            (basket.Items.Single(x => x.ProductId == first).Id, first, 3),
+            (basket.Items.Single(x => x.ProductId == second).Id, second, 2),
+            (Guid.NewGuid(), Guid.NewGuid(), 1)]);
         Assert.Equal(2, basket.Items.Count);
         Assert.Contains(basket.Items, x => x.ProductId == first && x.Quantity == 1);
         Assert.Contains(basket.Items, x => x.ProductId == third && x.Quantity == 2);

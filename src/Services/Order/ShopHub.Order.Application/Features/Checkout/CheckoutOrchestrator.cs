@@ -268,7 +268,8 @@ public sealed class CheckoutOrchestrator(
         return order.Items
             .Select(item => new CheckoutItem(
                 item.ProductId,
-                item.Quantity))
+                item.Quantity,
+                item.BasketItemId))
             .ToArray();
     }
 }

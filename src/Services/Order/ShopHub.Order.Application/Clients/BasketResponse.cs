@@ -6,4 +6,5 @@ public sealed record BasketResponse(
 
 public sealed record BasketItemResponse(
     Guid ProductId,
-    int Quantity);
+    int Quantity,
+    Guid? BasketItemId = null);

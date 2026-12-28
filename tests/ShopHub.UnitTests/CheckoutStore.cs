@@ -21,7 +21,7 @@ internal sealed class CheckoutStore : IOrderRepository, ICheckoutSagaRepository,
 
     public CheckoutStore()
     {
-        Order.AddItem(Guid.NewGuid(), "Monitor", 249.99m, 1);
+        Order.AddItem(Guid.NewGuid(), "Monitor", 249.99m, 1, Guid.NewGuid());
         Saga = CheckoutSaga.Start(Order.Id, "original");
     }
 
