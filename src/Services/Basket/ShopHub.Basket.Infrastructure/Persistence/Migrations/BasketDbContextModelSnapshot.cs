@@ -56,7 +56,6 @@ namespace ShopHub.Basket.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ShopHub.Basket.Domain.Entities.BasketItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("BasketId")

@@ -88,7 +88,12 @@ public sealed class CheckoutOrchestratorTests
         Assert.Collection(store.Saved,
             item => Assert.IsType<ProcessPayment>(item),
             item => Assert.Equal(new CommitStock(id, "original"), item),
-            item => Assert.Equal(id, Assert.IsType<OrderConfirmed>(item).OrderId));
+            item =>
+            {
+                var confirmation = Assert.IsType<OrderConfirmed>(item);
+                Assert.Equal(id, confirmation.OrderId);
+                Assert.Equal(Assert.Single(store.Order.Items).BasketItemId, Assert.Single(confirmation.Items).BasketItemId);
+            });
         Assert.Equal(OrderStatus.Confirmed, store.Order.Status);
         Assert.Equal(CheckoutSagaState.Completed, store.Saga.CurrentState);
     }

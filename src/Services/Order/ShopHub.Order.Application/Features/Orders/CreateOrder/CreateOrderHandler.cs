@@ -116,7 +116,8 @@ public sealed class CreateOrderHandler(
                 product.Id,
                 product.Name,
                 product.Price,
-                basketItem.Quantity);
+                basketItem.Quantity,
+                basketItem.BasketItemId);
         }
 
         order.EnsureReadyForCheckout();

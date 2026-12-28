@@ -78,7 +78,8 @@ public sealed class Order
         Guid productId,
         string productName,
         decimal unitPrice,
-        int quantity)
+        int quantity,
+        Guid? basketItemId = null)
     {
         EnsureStatus(OrderStatus.Pending);
 
@@ -93,7 +94,8 @@ public sealed class Order
             productId,
             productName,
             unitPrice,
-            quantity);
+            quantity,
+            basketItemId);
 
         var newTotal = TotalAmount + item.TotalPrice;
 

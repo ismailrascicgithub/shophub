@@ -14,8 +14,11 @@ namespace ShopHub.Basket.IntegrationTests;
 
 public sealed class OrderConfirmedTests
 {
-    [Fact]
-    public async Task RepeatedConfirmationSubtractsQuantityAndChangesVersionOnlyOnce()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ConfirmationOnlyChangesOriginalLineOnce(bool replace, bool sameProduct)
     {
         var connectionString = Environment.GetEnvironmentVariable("SHOPHUB_BASKET_TEST_CONNECTION");
         if (string.IsNullOrWhiteSpace(connectionString) ||
@@ -34,7 +37,7 @@ public sealed class OrderConfirmedTests
         var productId = Guid.NewGuid();
         basket.AddItem(productId, 3);
         var confirmation = new OrderConfirmed(
-            Guid.NewGuid(), basket.UserId, [new CheckoutItem(productId, 1)], "basket-confirmation-test");
+            Guid.NewGuid(), basket.UserId, [new CheckoutItem(productId, 1, basket.Items.Single().Id)], "basket-confirmation-test");
 
         await using (var scope = application.Services.CreateAsyncScope())
         {
@@ -51,7 +54,8 @@ public sealed class OrderConfirmedTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<BasketDbContext>();
                 var tracked = await db.Baskets.Include(b => b.Items).SingleAsync(b => b.Id == basket.Id);
-                tracked.AddItem(extra, 2);
+                if (replace) tracked.Clear();
+                else tracked.AddItem(extra, 2);
                 await db.SaveChangesAsync();
             }
 
@@ -60,14 +64,16 @@ public sealed class OrderConfirmedTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<BasketDbContext>();
                 var tracked = await db.Baskets.Include(b => b.Items).SingleAsync(b => b.Id == basket.Id);
-                Assert.True(tracked.RemoveItem(extra));
+                if (replace) tracked.AddItem(sameProduct ? productId : extra, 2);
+                else Assert.True(tracked.RemoveItem(extra));
                 await db.SaveChangesAsync();
                 initialVersion = Convert.ToHexString(tracked.RowVersion);
             }
             var firstVersion = await ApplyAndVerifyAsync();
             var repeatedVersion = await ApplyAndVerifyAsync();
 
-            Assert.NotEqual(initialVersion, firstVersion);
+            if (replace) Assert.Equal(initialVersion, firstVersion);
+            else Assert.NotEqual(initialVersion, firstVersion);
             Assert.Equal(firstVersion, repeatedVersion);
         }
         finally

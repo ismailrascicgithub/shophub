@@ -29,6 +29,7 @@ public sealed class CreateOrderHandlerTests
         var repeated = await handler.HandleAsync("customer", "token", request, "retry", default);
 
         Assert.Equal(first.Id, repeated.Id);
+        Assert.Equal(clients.BasketItemId, Assert.Single(store.Created!.Items).BasketItemId);
         Assert.Equal(100m, first.TotalAmount);
         Assert.Equal("Monitor", Assert.Single(first.Items).ProductName);
         Assert.Equal(new OrderCreated(first.Id, "first"), Assert.Single(store.Saved));
@@ -88,6 +89,7 @@ public sealed class CreateOrderHandlerTests
 
     private sealed class CheckoutClients : IBasketClient, ICatalogClient
     {
+        public Guid BasketItemId { get; } = Guid.NewGuid();
         public Guid ProductId { get; } = Guid.NewGuid();
 
         public bool Empty { get; set; }
@@ -97,7 +99,7 @@ public sealed class CreateOrderHandlerTests
         public Task<BasketResponse> GetBasketAsync(string authorization, CancellationToken cancellationToken)
         {
             BasketReads++;
-            return Task.FromResult(new BasketResponse(Empty ? [] : [new(ProductId, 1)], Version));
+            return Task.FromResult(new BasketResponse(Empty ? [] : [new(ProductId, 1, BasketItemId)], Version));
         }
 
         public Task<IReadOnlyDictionary<Guid, CatalogProductResponse>> GetProductsAsync(

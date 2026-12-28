@@ -17,7 +17,7 @@ public sealed record CheckoutBasketResponse(
     IReadOnlyList<CheckoutBasketItemResponse> Items,
     string? Version);
 
-public sealed record CheckoutBasketItemResponse(Guid ProductId, int Quantity);
+public sealed record CheckoutBasketItemResponse(Guid ProductId, int Quantity, Guid BasketItemId);
 
 public sealed record BasketItemResponse(
     Guid Id,

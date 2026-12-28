@@ -12,7 +12,7 @@ public sealed class BasketItem
         ChangeQuantity(quantity);
     }
 
-    public Guid Id { get; private set; }
+    public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid BasketId { get; private set; }
     public Basket Basket { get; private set; } = null!;
     public Guid ProductId { get; private set; }

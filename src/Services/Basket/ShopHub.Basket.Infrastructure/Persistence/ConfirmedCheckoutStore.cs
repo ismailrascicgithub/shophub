@@ -29,7 +29,7 @@ public sealed class ConfirmedCheckoutStore(BasketDbContext dbContext) : IConfirm
                 value => value.UserId == message.UserId,
                 cancellationToken);
 
-        basket?.RemovePurchasedItems(message.Items.Select(item => (item.ProductId, item.Quantity)));
+        basket?.RemovePurchasedItems(message.Items.Select(item => (item.BasketItemId, item.ProductId, item.Quantity)));
 
         dbContext.ProcessedCheckouts.Add(
             ProcessedCheckout.Create(message.OrderId));

@@ -12,7 +12,7 @@ public sealed class BasketService(IBasketRepository repository, ICatalogClient c
         return basket is null
             ? new CheckoutBasketResponse([], null)
             : new CheckoutBasketResponse(
-                basket.Items.Select(item => new CheckoutBasketItemResponse(item.ProductId, item.Quantity)).ToArray(),
+                basket.Items.Select(item => new CheckoutBasketItemResponse(item.ProductId, item.Quantity, item.Id)).ToArray(),
                 Convert.ToHexString(basket.RowVersion));
     }
 

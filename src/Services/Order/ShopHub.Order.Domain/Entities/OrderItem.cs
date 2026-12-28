@@ -12,6 +12,7 @@ public sealed class OrderItem
 
     public Guid OrderId { get; private set; }
 
+    public Guid? BasketItemId { get; private set; }
     public Guid ProductId { get; private set; }
 
     public string ProductName { get; private set; } = string.Empty;
@@ -27,7 +28,8 @@ public sealed class OrderItem
         Guid productId,
         string productName,
         decimal unitPrice,
-        int quantity)
+        int quantity,
+        Guid? basketItemId)
     {
         if (productId == Guid.Empty)
         {
@@ -65,6 +67,7 @@ public sealed class OrderItem
         {
             Id = Guid.NewGuid(),
             OrderId = orderId,
+            BasketItemId = basketItemId,
             ProductId = productId,
             ProductName = productName.Trim(),
             UnitPrice = unitPrice,
